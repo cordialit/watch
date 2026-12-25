@@ -432,7 +432,7 @@ function updateRadius() {
 }
 
 function setZoom(value) {
-  zoom = Math.max(.72, Math.min(1.35, value));
+  zoom = Math.max(.72, Math.min(6, value));
   updateRadius();
 }
 
