@@ -8,6 +8,10 @@ const tooltip = $("#mapTooltip");
 const RAD = Math.PI / 180;
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MIN_ZOOM = .72;
+const MAX_ZOOM = 8;
+const ZOOM_FACTOR = 1.25;
+const FOCUS_ZOOM = 3.5;
 
 let selectedZone = localZone;
 let selectedCity = null;
@@ -20,13 +24,18 @@ let centerY = 0;
 let rotationLon = 10;
 let rotationLat = 18;
 let zoom = 1;
+let panX = 0;
+let panY = 0;
 let autoRotate = !reducedMotion;
 let hoveredCity = null;
 let toastTimer;
 let lastFrame = performance.now();
 let lastListUpdate = 0;
 let pointerStart = null;
+let pinchStart = null;
+let pinchUsed = false;
 let dragged = false;
+const pointers = new Map();
 
 const fallbackZones = [
   "UTC", "Europe/Berlin", "Europe/London", "Europe/Paris", "Europe/Madrid", "Europe/Rome",
@@ -412,6 +421,14 @@ function drawCities(date) {
   void date;
 }
 
+function viewBase() {
+  return {
+    x: width * (width < 600 ? .47 : .48),
+    y: height * .47,
+    radius: Math.min(width * .4, height * .41)
+  };
+}
+
 function resize() {
   const rect = wrap.getBoundingClientRect();
   width = Math.max(1, rect.width);
@@ -422,18 +439,41 @@ function resize() {
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  centerX = width * (width < 600 ? .47 : .48);
-  centerY = height * .47;
   updateRadius();
 }
 
 function updateRadius() {
-  radius = Math.min(width * .4, height * .41) * zoom;
+  const base = viewBase();
+  radius = base.radius * zoom;
+  if (zoom <= 1) {
+    panX = 0;
+    panY = 0;
+  } else {
+    const maxPanX = Math.max(0, radius - base.radius * .72);
+    const maxPanY = Math.max(0, radius - base.radius * .72);
+    panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+    panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+  }
+  centerX = base.x + panX;
+  centerY = base.y + panY;
 }
 
-function setZoom(value) {
-  zoom = Math.max(.72, Math.min(6, value));
+function setZoom(value, anchor = null) {
+  const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+  if (Math.abs(nextZoom - zoom) < .0001) return;
+  if (anchor) {
+    const base = viewBase();
+    const ratio = nextZoom / zoom;
+    panX = anchor.x - base.x - (anchor.x - base.x - panX) * ratio;
+    panY = anchor.y - base.y - (anchor.y - base.y - panY) * ratio;
+  }
+  zoom = nextZoom;
   updateRadius();
+}
+
+function canvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
 function setAutoRotate(value) {
@@ -508,7 +548,10 @@ function selectZone(zone, rotateToCity = false) {
   selectedCity = cities.find((city) => city.zone === zone) || null;
   if (rotateToCity && selectedCity) {
     rotationLon = -selectedCity.lon;
-    rotationLat = Math.max(-65, Math.min(65, selectedCity.lat * .65));
+    rotationLat = Math.max(-85, Math.min(85, selectedCity.lat));
+    panX = 0;
+    panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
     setAutoRotate(false);
   }
   updateActiveZone();
@@ -567,15 +610,13 @@ async function copySelectionLink() {
 }
 
 function nearestCity(event) {
-  const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
+  const point = canvasPoint(event);
   let nearest = null;
   let distance = 14;
   for (const city of cities) {
     const p = project(city.lon, city.lat);
     if (!p.visible) continue;
-    const current = Math.hypot(x - p.x, y - p.y);
+    const current = Math.hypot(point.x - p.x, point.y - p.y);
     if (current < distance) {
       nearest = city;
       distance = current;
@@ -586,28 +627,82 @@ function nearestCity(event) {
 
 canvas.tabIndex = 0;
 canvas.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
   canvas.setPointerCapture(event.pointerId);
-  pointerStart = { x: event.clientX, y: event.clientY, lon: rotationLon, lat: rotationLat };
-  dragged = false;
-  canvas.classList.add("dragging");
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   tooltip.hidden = true;
+  hoveredCity = null;
+  if (pointers.size === 1) {
+    pointerStart = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      lon: rotationLon,
+      lat: rotationLat,
+      panX,
+      panY
+    };
+    pinchStart = null;
+    pinchUsed = false;
+    dragged = false;
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const rect = canvas.getBoundingClientRect();
+    pinchStart = {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      zoom,
+      center: { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top },
+      panX,
+      panY
+    };
+    pointerStart = null;
+    pinchUsed = true;
+    dragged = true;
+  }
+  canvas.classList.add("dragging");
 });
 
 canvas.addEventListener("pointermove", (event) => {
-  if (pointerStart) {
+  if (pointers.has(event.pointerId)) {
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  }
+
+  if (pinchStart && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    const rect = canvas.getBoundingClientRect();
+    const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const current = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStart.zoom * distance / pinchStart.distance));
+    const base = viewBase();
+    const ratio = nextZoom / pinchStart.zoom;
+    panX = current.x - base.x - (pinchStart.center.x - base.x - pinchStart.panX) * ratio;
+    panY = current.y - base.y - (pinchStart.center.y - base.y - pinchStart.panY) * ratio;
+    zoom = nextZoom;
+    updateRadius();
+    dragged = true;
+    return;
+  }
+
+  if (pointerStart && event.pointerId === pointerStart.id) {
     const dx = event.clientX - pointerStart.x;
     const dy = event.clientY - pointerStart.y;
     if (Math.hypot(dx, dy) > 4) dragged = true;
     if (dragged) {
-      rotationLon = pointerStart.lon + dx / Math.max(radius, 1) / RAD;
-      rotationLat = Math.max(-85, Math.min(85, pointerStart.lat + dy / Math.max(radius, 1) / RAD));
+      if (zoom > 1) {
+        panX = pointerStart.panX + dx;
+        panY = pointerStart.panY + dy;
+        updateRadius();
+      } else {
+        rotationLon = pointerStart.lon + dx / Math.max(radius, 1) / RAD;
+        rotationLat = Math.max(-85, Math.min(85, pointerStart.lat + dy / Math.max(radius, 1) / RAD));
+      }
       hoveredCity = null;
     }
     return;
   }
+
   hoveredCity = nearestCity(event);
-  canvas.style.cursor = hoveredCity ? "pointer" : "grab";
+  canvas.style.cursor = hoveredCity ? "pointer" : zoom > 1 ? "move" : "grab";
   if (hoveredCity) {
     const rect = wrap.getBoundingClientRect();
     tooltip.innerHTML = "";
@@ -622,49 +717,61 @@ canvas.addEventListener("pointermove", (event) => {
   } else tooltip.hidden = true;
 });
 
-function endPointer(event) {
-  if (!pointerStart) return;
-  if (!dragged) {
-    const city = nearestCity(event);
-    if (city) selectZone(city.zone, false);
+function endPointer(event, allowClick) {
+  pointers.delete(event.pointerId);
+  if (pinchUsed) {
+    if (pointers.size < 2) pinchStart = null;
+  } else if (pointerStart && event.pointerId === pointerStart.id) {
+    if (allowClick && !dragged) {
+      const city = nearestCity(event);
+      if (city) selectZone(city.zone, true);
+    }
+    pointerStart = null;
+    dragged = false;
   }
-  pointerStart = null;
-  dragged = false;
-  canvas.classList.remove("dragging");
+  if (pointers.size === 0) {
+    pointerStart = null;
+    pinchStart = null;
+    pinchUsed = false;
+    dragged = false;
+    canvas.classList.remove("dragging");
+  }
   if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
 }
-canvas.addEventListener("pointerup", endPointer);
-canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("pointerup", (event) => endPointer(event, true));
+canvas.addEventListener("pointercancel", (event) => endPointer(event, false));
 canvas.addEventListener("pointerleave", () => {
-  if (!pointerStart) {
+  if (pointers.size === 0) {
     hoveredCity = null;
     tooltip.hidden = true;
   }
 });
 canvas.addEventListener("wheel", (event) => {
   event.preventDefault();
-  setZoom(zoom + (event.deltaY < 0 ? .07 : -.07));
+  setZoom(zoom * (event.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR), canvasPoint(event));
 }, { passive: false });
 canvas.addEventListener("keydown", (event) => {
-  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-"];
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "=", "-"];
   if (!keys.includes(event.key)) return;
   event.preventDefault();
   if (event.key === "ArrowLeft") rotationLon -= 8;
   if (event.key === "ArrowRight") rotationLon += 8;
   if (event.key === "ArrowUp") rotationLat = Math.min(85, rotationLat + 8);
   if (event.key === "ArrowDown") rotationLat = Math.max(-85, rotationLat - 8);
-  if (event.key === "+") setZoom(zoom + .08);
-  if (event.key === "-") setZoom(zoom - .08);
+  if (event.key === "+" || event.key === "=") setZoom(zoom * ZOOM_FACTOR, { x: width / 2, y: height / 2 });
+  if (event.key === "-") setZoom(zoom / ZOOM_FACTOR, { x: width / 2, y: height / 2 });
 });
 
 $("#zoneSearch").addEventListener("input", renderZoneList);
 $("#localButton").addEventListener("click", () => selectZone(localZone, true));
 $("#rotationButton").addEventListener("click", () => setAutoRotate(!autoRotate));
-$("#zoomIn").addEventListener("click", () => setZoom(zoom + .1));
-$("#zoomOut").addEventListener("click", () => setZoom(zoom - .1));
+$("#zoomIn").addEventListener("click", () => setZoom(zoom * ZOOM_FACTOR, { x: width / 2, y: height / 2 }));
+$("#zoomOut").addEventListener("click", () => setZoom(zoom / ZOOM_FACTOR, { x: width / 2, y: height / 2 }));
 $("#resetView").addEventListener("click", () => {
   rotationLon = 10;
   rotationLat = 18;
+  panX = 0;
+  panY = 0;
   setZoom(1);
   setAutoRotate(!reducedMotion);
 });
@@ -684,7 +791,7 @@ document.addEventListener("keydown", (event) => {
 function animate(now) {
   const delta = Math.min(now - lastFrame, 50);
   lastFrame = now;
-  if (autoRotate && !pointerStart) rotationLon += delta * .0018;
+  if (autoRotate && pointers.size === 0) rotationLon += delta * .0018;
   drawSphere(new Date());
   requestAnimationFrame(animate);
 }
