@@ -33,11 +33,12 @@ let hoveredCity = null;
 let toastTimer;
 let lastFrame = performance.now();
 let lastListUpdate = 0;
+let lastSunUpdate = 0;
 let pointerStart = null;
 let pinchStart = null;
 let pinchUsed = false;
 let dragged = false;
-let newYearCache = { stamp: 0, info: null };
+let newYearCache = null;
 let sunCache = { key: "", value: null };
 const pointers = new Map();
 
@@ -53,7 +54,8 @@ const fallbackZones = [
   "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Singapore", "Asia/Hong_Kong",
   "Asia/Shanghai", "Asia/Tokyo", "Asia/Seoul", "Asia/Jerusalem", "Asia/Riyadh",
   "Asia/Kathmandu", "Asia/Yangon", "Australia/Perth", "Australia/Adelaide",
-  "Australia/Brisbane", "Australia/Sydney", "Pacific/Auckland", "Pacific/Honolulu", "Pacific/Guam"
+  "Australia/Brisbane", "Australia/Sydney", "Pacific/Auckland", "Pacific/Honolulu", "Pacific/Guam",
+  "Pacific/Kiritimati", "Pacific/Apia", "Pacific/Chatham", "Asia/Kathmandu", "Australia/Eucla"
 ];
 
 const allZones = typeof Intl.supportedValuesOf === "function"
@@ -155,4 +157,506 @@ const land = [
   [[-81,12],[-77,9],[-79,2],[-75,-5],[-81,-13],[-75,-20],[-70,-30],[-73,-42],[-69,-55],[-64,-52],[-65,-40],[-61,-32],[-53,-24],[-48,-16],[-35,-7],[-44,2],[-52,5],[-60,10],[-70,12]],
   [[-10,36],[-9,43],[-2,48],[8,54],[8,58],[18,71],[30,70],[40,66],[60,69],[90,76],[120,73],[150,70],[178,65],[178,52],[163,58],[156,52],[142,47],[140,35],[122,31],[122,23],[110,20],[108,10],[103,2],[99,8],[94,20],[88,22],[80,8],[76,8],[70,23],[57,26],[48,30],[43,12],[35,28],[30,31],[20,32],[10,37],[0,36]],
   [[-17,37],[0,37],[12,33],[25,32],[35,24],[43,12],[51,12],[48,2],[40,-10],[35,-20],[32,-29],[18,-35],[12,-23],[8,-10],[0,5],[-8,5],[-16,15]],
-  [[112,-11],[129,-12],[138,-15],[146,-19],[
+  [[112,-11],[129,-12],[138,-15],[146,-19],[153,-28],[150,-38],[140,-39],[129,-32],[115,-35],[113,-25]],
+  [[47,-13],[50,-16],[49,-25],[45,-25],[43,-20]],
+  [[-180,70],[-160,72],[-145,70],[-130,70],[-120,73],[-100,76],[-80,73],[-60,76],[-20,82],[-40,83],[-90,84],[-150,80]],
+  [[-8,50],[-5,58],[0,57],[2,51]],
+  [[130,32],[142,45],[145,44],[142,35],[136,34]],
+  [[95,5],[106,-6],[119,-9],[141,-9],[150,-10],[141,-3],[120,0],[105,3]],
+  [[166,-35],[178,-38],[178,-46],[167,-47]],
+  [[-85,23],[-77,20],[-74,20],[-80,23]],
+  [[-180,-70],[-140,-72],[-100,-74],[-60,-70],[-20,-72],[30,-70],[80,-67],[140,-70],[180,-72],[180,-90],[-180,-90]]
+];
+
+const nightCanvas = document.createElement("canvas");
+nightCanvas.width = 144;
+nightCanvas.height = 144;
+const nightCtx = nightCanvas.getContext("2d");
+const nightImage = nightCtx.createImageData(144, 144);
+
+function normalizeLon(lon) {
+  return ((lon + 180) % 360 + 360) % 360 - 180;
+}
+
+function normalize(value) {
+  return value.toLocaleLowerCase("de").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function zoneName(zone) {
+  if (zone === "UTC") return "UTC";
+  const parts = zone.split("/");
+  return parts[parts.length - 1].replaceAll("_", " ");
+}
+
+function regionName(zone) {
+  if (zone === "UTC") return "Coordinated Universal Time";
+  return zone.split("/").slice(0, -1).join(" / ").replaceAll("_", " ");
+}
+
+function partsFor(date, zone) {
+  try {
+    const parts = new Intl.DateTimeFormat("de-DE", {
+      timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hourCycle: "h23", weekday: "short", day: "2-digit", month: "long", year: "numeric"
+    }).formatToParts(date);
+    return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  } catch {
+    return partsFor(date, "UTC");
+  }
+}
+
+function numericParts(date, zone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(date);
+    const p = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour), minute: Number(p.minute), second: Number(p.second) };
+  } catch {
+    return numericParts(date, "UTC");
+  }
+}
+
+function localTimestamp(p) {
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+function timeFor(date, zone, seconds = false) {
+  const p = partsFor(date, zone);
+  return `${p.hour}:${p.minute}${seconds ? `:${p.second}` : ""}`;
+}
+
+function offsetFor(date, zone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(date);
+    const value = parts.find((part) => part.type === "timeZoneName")?.value || "GMT";
+    return value === "GMT" ? "UTC±0" : value.replace("GMT", "UTC");
+  } catch {
+    return "UTC";
+  }
+}
+
+function shortOffset(date, zone) {
+  return offsetFor(date, zone).replace("UTC", "UTC ");
+}
+
+function dayRelation(date, zone) {
+  const local = numericParts(date, zone);
+  const utc = numericParts(date, "UTC");
+  const diff = Math.round((Date.UTC(local.year, local.month - 1, local.day) - Date.UTC(utc.year, utc.month - 1, utc.day)) / 86400000);
+  return diff > 0 ? "Gegenüber UTC: nächster Tag" : diff < 0 ? "Gegenüber UTC: vorheriger Tag" : "Gleiches Datum wie UTC";
+}
+
+function solarPosition(date) {
+  const n = date.getTime() / 86400000 + 2440587.5 - 2451545.0;
+  const L = (280.46 + 0.9856474 * n) % 360;
+  const g = ((357.528 + 0.9856003 * n) % 360) * RAD;
+  const lambda = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const epsilon = (23.439 - 0.0000004 * n) * RAD;
+  const rightAscension = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda)) / RAD;
+  const declination = Math.asin(Math.sin(epsilon) * Math.sin(lambda)) / RAD;
+  const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+  return { lon: normalizeLon(15 * (rightAscension / 15 - gmst)), lat: declination };
+}
+
+function projectVector(lon, lat) {
+  const lambda = (lon + rotationLon) * RAD;
+  const phi = lat * RAD;
+  const phi0 = rotationLat * RAD;
+  const cosPhi = Math.cos(phi);
+  return {
+    x: cosPhi * Math.sin(lambda),
+    y: Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * cosPhi * Math.cos(lambda),
+    z: Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * cosPhi * Math.cos(lambda)
+  };
+}
+
+function project(lon, lat) {
+  const v = projectVector(lon, lat);
+  return { x: centerX + radius * v.x, y: centerY - radius * v.y, visible: v.z >= 0, z: v.z };
+}
+
+function clippedPolygon(points) {
+  const vectors = points.map(([lon, lat]) => projectVector(lon, lat));
+  const output = [];
+  for (let i = 0; i < vectors.length; i++) {
+    const current = vectors[i];
+    const next = vectors[(i + 1) % vectors.length];
+    const currentInside = current.z >= 0;
+    const nextInside = next.z >= 0;
+    if (currentInside) output.push(current);
+    if (currentInside !== nextInside) {
+      const t = current.z / (current.z - next.z);
+      const intersection = { x: current.x + t * (next.x - current.x), y: current.y + t * (next.y - current.y), z: 0 };
+      const length = Math.hypot(intersection.x, intersection.y, intersection.z) || 1;
+      intersection.x /= length;
+      intersection.y /= length;
+      output.push(intersection);
+    }
+  }
+  return output;
+}
+
+function drawSphere(date) {
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.shadowColor = "rgba(80, 160, 170, .18)";
+  ctx.shadowBlur = 35;
+  const ocean = ctx.createRadialGradient(centerX - radius * .35, centerY - radius * .4, radius * .05, centerX, centerY, radius);
+  ocean.addColorStop(0, "#173b49");
+  ocean.addColorStop(.58, "#0d2837");
+  ocean.addColorStop(1, "#071722");
+  ctx.fillStyle = ocean;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius - .5, 0, Math.PI * 2);
+  ctx.clip();
+  for (const polygon of land) {
+    const visible = clippedPolygon(polygon);
+    if (visible.length < 3) continue;
+    ctx.beginPath();
+    visible.forEach((v, index) => {
+      const x = centerX + radius * v.x;
+      const y = centerY - radius * v.y;
+      if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "#315554";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(116, 153, 143, .45)";
+    ctx.lineWidth = .65;
+    ctx.stroke();
+  }
+  drawNight(date);
+  drawGraticule();
+  if (newYearMode) drawNewYearBoundary(date);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(139, 184, 190, .28)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  drawCities();
+}
+
+function drawNight(date) {
+  const sun = solarPosition(date);
+  const sunView = projectVector(sun.lon, sun.lat);
+  const size = nightCanvas.width;
+  const data = nightImage.data;
+  for (let py = 0; py < size; py++) {
+    const y = 1 - (py + .5) / size * 2;
+    for (let px = 0; px < size; px++) {
+      const x = (px + .5) / size * 2 - 1;
+      const index = (py * size + px) * 4;
+      const squared = x * x + y * y;
+      if (squared > 1) {
+        data[index + 3] = 0;
+        continue;
+      }
+      const z = Math.sqrt(1 - squared);
+      const sunlight = x * sunView.x + y * sunView.y + z * sunView.z;
+      data[index] = 2;
+      data[index + 1] = 8;
+      data[index + 2] = 18;
+      data[index + 3] = sunlight < 0 ? Math.min(178, 105 + Math.abs(sunlight) * 65) : 0;
+    }
+  }
+  nightCtx.putImageData(nightImage, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(nightCanvas, centerX - radius, centerY - radius, radius * 2, radius * 2);
+}
+
+function drawGraticule() {
+  ctx.strokeStyle = "rgba(136, 175, 181, .12)";
+  ctx.lineWidth = .55;
+  for (let lon = -180; lon < 180; lon += 30) {
+    ctx.beginPath();
+    let drawing = false;
+    for (let lat = -90; lat <= 90; lat += 3) {
+      const p = project(lon, lat);
+      if (p.visible) {
+        if (!drawing) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        drawing = true;
+      } else drawing = false;
+    }
+    ctx.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    ctx.beginPath();
+    let drawing = false;
+    for (let lon = -180; lon <= 180; lon += 3) {
+      const p = project(lon, lat);
+      if (p.visible) {
+        if (!drawing) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        drawing = true;
+      } else drawing = false;
+    }
+    ctx.stroke();
+  }
+}
+
+function drawNewYearBoundary(date) {
+  const info = newYearCache;
+  if (!info) return;
+  const boundaryHours = (info.target - date.getTime()) / 3600000;
+  // Außerhalb des möglichen Übergangsfenster liegt die schematische Linie am Datumsrand.
+  if (boundaryHours > 14 || boundaryHours < -12) return;
+  const lon = normalizeLon(boundaryHours * 15);
+  ctx.save();
+  ctx.beginPath();
+  let drawing = false;
+  for (let lat = -90; lat <= 90; lat += 2) {
+    const p = project(lon, lat);
+    if (p.visible) {
+      if (!drawing) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      drawing = true;
+    } else drawing = false;
+  }
+  ctx.strokeStyle = NEW_YEAR_COLOR;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([7, 5]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -(date.getTime() / 180) % 24;
+  ctx.shadowColor = NEW_YEAR_COLOR;
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
+  const label = project(lon, 0);
+  if (label.visible) {
+    ctx.font = "600 9px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(7, 17, 27, .88)";
+    ctx.fillRect(label.x + 7, label.y - 17, 55, 16);
+    ctx.fillStyle = NEW_YEAR_COLOR;
+    ctx.fillText(`1. JAN ${info.targetYear}`, label.x + 11, label.y - 6);
+  }
+  ctx.restore();
+}
+
+function drawCities() {
+  ctx.textBaseline = "middle";
+  for (const city of cities) {
+    const p = project(city.lon, city.lat);
+    if (!p.visible) continue;
+    const selected = selectedCity === city || (!selectedCity && city.zone === selectedZone && city.major);
+    const hovered = hoveredCity === city;
+    const isMajor = city.major || selected || hovered;
+    const celebrated = newYearMode && newYearCache?.zones[city.zone]?.hasNewYear;
+    if (selected) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8 + Math.sin(performance.now() / 350) * 1.2, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(213, 247, 106, .4)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, isMajor ? 3 : 1.8, 0, Math.PI * 2);
+    ctx.fillStyle = selected || hovered ? "#e5ff8f" : celebrated ? NEW_YEAR_COLOR : newYearMode ? "#71838a" : city.major ? "#d5f76a" : "#a5bab7";
+    ctx.fill();
+    if (isMajor) {
+      ctx.font = `${selected ? 600 : 500} ${selected ? 11 : 10}px Inter, system-ui, sans-serif`;
+      const label = city.city;
+      const textWidth = ctx.measureText(label).width;
+      const labelX = p.x + 8;
+      const labelY = p.y - 9;
+      ctx.fillStyle = "rgba(7, 17, 27, .76)";
+      ctx.fillRect(labelX - 3, labelY - 8, textWidth + 6, 16);
+      ctx.fillStyle = celebrated ? NEW_YEAR_COLOR : selected ? "#e5ff8f" : "#d5e1df";
+      ctx.fillText(label, labelX, labelY);
+    }
+  }
+}
+
+function viewBase() {
+  return { x: width * (width < 600 ? .47 : .48), y: height * .47, radius: Math.min(width * .4, height * .41) };
+}
+
+function resize() {
+  const rect = wrap.getBoundingClientRect();
+  width = Math.max(1, rect.width);
+  height = Math.max(1, rect.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  updateRadius();
+}
+
+function updateRadius() {
+  const base = viewBase();
+  radius = base.radius * zoom;
+  if (zoom <= 1) {
+    panX = 0;
+    panY = 0;
+  } else {
+    const maxPanX = Math.max(0, radius - base.radius * .72);
+    const maxPanY = Math.max(0, radius - base.radius * .72);
+    panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+    panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+  }
+  centerX = base.x + panX;
+  centerY = base.y + panY;
+}
+
+function setZoom(value, anchor = null) {
+  const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+  if (Math.abs(nextZoom - zoom) < .0001) return;
+  if (anchor) {
+    const base = viewBase();
+    const ratio = nextZoom / zoom;
+    panX = anchor.x - base.x - (anchor.x - base.x - panX) * ratio;
+    panY = anchor.y - base.y - (anchor.y - base.y - panY) * ratio;
+  }
+  zoom = nextZoom;
+  updateRadius();
+}
+
+function canvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+function setAutoRotate(value) {
+  autoRotate = value;
+  $("#rotationButton").setAttribute("aria-pressed", String(value));
+  $("#rotationButton").title = value ? "Automatische Drehung pausieren" : "Automatische Drehung aktivieren";
+}
+
+function renderZoneList() {
+  const query = normalize($("#zoneSearch").value);
+  const filtered = allZones.filter((zone) => normalize(zone.replaceAll("_", " ")).includes(query));
+  const list = $("#zoneList");
+  const fragment = document.createDocumentFragment();
+  for (const zone of filtered) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "zone-item";
+    button.dataset.zone = zone;
+    button.setAttribute("aria-label", `${zoneName(zone)}, Zeitzone ${zone}`);
+    const name = document.createElement("span");
+    name.className = "zone-name";
+    name.textContent = zoneName(zone);
+    const region = document.createElement("span");
+    region.className = "zone-region";
+    region.textContent = regionName(zone);
+    const left = document.createElement("span");
+    left.append(name, region);
+    const right = document.createElement("span");
+    right.className = "zone-time";
+    const time = document.createElement("span");
+    time.dataset.role = "time";
+    const offset = document.createElement("span");
+    offset.className = "zone-offset";
+    offset.dataset.role = "offset";
+    right.append(time, offset);
+    button.append(left, right);
+    button.addEventListener("click", () => selectZone(zone, true));
+    fragment.append(button);
+  }
+  list.replaceChildren(fragment);
+  $("#zoneCount").textContent = filtered.length;
+  $("#emptyState").hidden = filtered.length !== 0;
+  list.hidden = filtered.length === 0;
+  updateZoneListTimes();
+  updateActiveZone();
+}
+
+function updateZoneListTimes() {
+  const now = new Date();
+  for (const item of $("#zoneList").children) {
+    const zone = item.dataset.zone;
+    item.querySelector("[data-role='time']").textContent = timeFor(now, zone);
+    item.querySelector("[data-role='offset']").textContent = shortOffset(now, zone);
+    item.classList.toggle("new-year", Boolean(newYearMode && newYearCache?.zones[zone]?.hasNewYear));
+  }
+}
+
+function updateActiveZone() {
+  for (const item of $("#zoneList").children) {
+    const active = item.dataset.zone === selectedZone;
+    item.classList.toggle("active", active);
+    if (active) item.setAttribute("aria-current", "true"); else item.removeAttribute("aria-current");
+  }
+}
+
+function selectZone(zone, rotateToCity = false) {
+  if (!allZones.includes(zone)) zone = "UTC";
+  selectedZone = zone;
+  selectedCity = cities.find((city) => city.zone === zone) || null;
+  if (rotateToCity && selectedCity) {
+    rotationLon = -selectedCity.lon;
+    rotationLat = Math.max(-85, Math.min(85, selectedCity.lat));
+    panX = 0;
+    panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
+    setAutoRotate(false);
+  }
+  updateActiveZone();
+  updateClocks();
+  updateSunTimes(true);
+  try {
+    history.replaceState(null, "", `#zone=${encodeURIComponent(zone)}`);
+  } catch { /* Lokale Datei: Hash kann je nach Browser eingeschränkt sein. */ }
+}
+
+function updateClocks() {
+  const now = new Date();
+  $("#utcClock").textContent = timeFor(now, "UTC", true);
+  $("#localTime").textContent = timeFor(now, localZone);
+  $("#localZone").textContent = zoneName(localZone);
+  $("#localZone").title = localZone;
+  const p = partsFor(now, selectedZone);
+  const city = selectedCity?.city || zoneName(selectedZone);
+  $("#selectedRegion").textContent = selectedCity?.country || regionName(selectedZone);
+  $("#selectedCity").textContent = city;
+  $("#selectedCity").title = city;
+  $("#selectedZone").textContent = selectedZone.replaceAll("_", " ");
+  $("#selectedZone").title = selectedZone;
+  $("#selectedTime").innerHTML = `${p.hour}:${p.minute}<small>:${p.second}</small>`;
+  $("#selectedDate").textContent = `${p.weekday}, ${p.day}. ${p.month} ${p.year}`;
+  $("#selectedOffset").textContent = offsetFor(now, selectedZone);
+  $("#selectedDay").textContent = dayRelation(now, selectedZone).replace("Gegenüber UTC: ", "");
+  $("#selectedDay").title = dayRelation(now, selectedZone);
+  if (now.getTime() - lastListUpdate > 15000) {
+    updateZoneListTimes();
+    lastListUpdate = now.getTime();
+  }
+  if (now.getTime() - lastSunUpdate > 60000) updateSunTimes();
+  if (newYearMode) updateNewYear();
+}
+
+// NOAA-Näherung für Sonnenaufgang und Sonnenuntergang am lokalen Kalendertag.
+function solarTimes(date, city) {
+  const p = numericParts(date, city.zone);
+  const dayOfYear = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 1)) / 86400000) + 1;
+  const gamma = 2 * Math.PI / 365 * (dayOfYear - 1);
+  const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+  const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const lat = city.lat * RAD;
+  const cosHa = Math.cos(90.833 * RAD) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl);
+  if (cosHa > 1) return { sunrise: "Polarnacht", sunset: "Polarnacht", note: "Die Sonne geht an diesem Tag nicht auf." };
+  if (cosHa < -1) return { sunrise: "Ganztägig", sunset: "Ganztägig", note: "Mitternachtssonne: Die Sonne geht nicht unter." };
+  const ha = Math.acos(cosHa) / RAD;
+  const base = Date.UTC(p.year, p.month - 1, p.day);
+  const sunrise = new Date(base + (720 - 4 * (city.lon + ha) - eqTime) * 60000);
+  const sunset = new Date(base + (720 - 4 * (city.lon - ha) - eqTime) * 60000);
+  return { sunrise: timeFor(sunrise, city.zone), sunset: timeFor(sunset, city.zone), note: "Ungefähre Zeiten für den heutigen lokalen Kalendertag." };
+}
+
+function updateSunTimes(force = false) {
+  const now = new Date();
+  lastSunUpdate = now.getTime();
+  if (!selectedCity) {
+    $("#sunrise").textContent = "—";
+    $("#sunset").textContent = "—";
+    $("#sunDate").textContent = "";
+    $("#sunNote").textContent =
