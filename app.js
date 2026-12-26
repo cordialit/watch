@@ -18,11 +18,63 @@ function solarPosition(date){const n=date.getTime()/86400000+2440587.5-2451545,L
 function projectVector(lon,lat){const lambda=(lon+rotationLon)*RAD,phi=lat*RAD,phi0=rotationLat*RAD,c=Math.cos(phi);return{x:c*Math.sin(lambda),y:Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*c*Math.cos(lambda),z:Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*c*Math.cos(lambda)};}
 function project(lon,lat){const v=projectVector(lon,lat);return{x:centerX+radius*v.x,y:centerY-radius*v.y,visible:v.z>=0,z:v.z};}
 function clippedPolygon(points){const vectors=points.map(([lon,lat])=>projectVector(lon,lat)),out=[];for(let i=0;i<vectors.length;i++){const a=vectors[i],b=vectors[(i+1)%vectors.length],ai=a.z>=0,bi=b.z>=0;if(ai)out.push(a);if(ai!==bi){const t=a.z/(a.z-b.z),v={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),z:0},l=Math.hypot(v.x,v.y)||1;v.x/=l;v.y/=l;out.push(v);}}return out;}
-function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(80,160,170,.18)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#173b49");ocean.addColorStop(.58,"#0d2837");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}drawNight(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,184,190,.28)";ctx.stroke();drawCities();drawFireworks(date.getTime());}
+function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(80,160,170,.18)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#173b49");ocean.addColorStop(.58,"#0d2837");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}drawNight(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,184,190,.28)";ctx.stroke();drawCities();drawWeatherIcons();drawFireworks(date.getTime());}
 function drawNight(date){const position=solarPosition(date),sun=projectVector(position.lon,position.lat),size=144,data=nightImage.data;for(let py=0;py<size;py++){const y=1-(py+.5)/size*2;for(let px=0;px<size;px++){const x=(px+.5)/size*2-1,i=(py*size+px)*4,q=x*x+y*y;if(q>1){data[i+3]=0;continue;}const z=Math.sqrt(1-q),light=x*sun.x+y*sun.y+z*sun.z;data[i]=2;data[i+1]=8;data[i+2]=18;data[i+3]=light<0?Math.min(178,105+Math.abs(light)*65):0;}}nightCtx.putImageData(nightImage,0,0);ctx.drawImage(nightCanvas,centerX-radius,centerY-radius,radius*2,radius*2);}
 function drawGraticule(){ctx.strokeStyle="rgba(136,175,181,.12)";ctx.lineWidth=.55;for(let lon=-180;lon<180;lon+=30){ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let drawing=false;for(let lon=-180;lon<=180;lon+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}}
 function drawNewYearBoundary(date){if(!newYearCache||newYearCache.boundaryLon===null)return;const lon=newYearCache.boundaryLon;ctx.save();ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=2){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.strokeStyle=NEW_YEAR_COLOR;ctx.lineWidth=2.2;ctx.setLineDash([7,5]);ctx.lineDashOffset=reducedMotion?0:-(date.getTime()/180)%24;ctx.shadowColor=NEW_YEAR_COLOR;ctx.shadowBlur=10;ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;const p=project(lon,0);if(p.visible){ctx.font="600 9px system-ui";ctx.fillStyle="rgba(7,17,27,.88)";ctx.fillRect(p.x+7,p.y-17,62,16);ctx.fillStyle=NEW_YEAR_COLOR;ctx.fillText(`1. JAN ${newYearCache.targetYear}`,p.x+11,p.y-6);}ctx.restore();}
 function drawCities(){ctx.textBaseline="middle";for(const city of cities){const p=project(city.lon,city.lat);if(!p.visible)continue;const selected=selectedCity===city||(!selectedCity&&city.zone===selectedZone&&city.major),hovered=hoveredCity===city,major=city.major||selected||hovered,celebrated=newYearMode&&newYearCache?.zones[city.zone];if(selected){ctx.beginPath();ctx.arc(p.x,p.y,8+Math.sin(performance.now()/350)*1.2,0,Math.PI*2);ctx.strokeStyle="rgba(213,247,106,.4)";ctx.stroke();}ctx.beginPath();ctx.arc(p.x,p.y,major?3:1.8,0,Math.PI*2);ctx.fillStyle=selected||hovered?"#e5ff8f":celebrated?NEW_YEAR_COLOR:newYearMode?"#71838a":city.major?"#d5f76a":"#a5bab7";ctx.fill();if(major){ctx.font=`${selected?600:500} ${selected?11:10}px system-ui`;const w=ctx.measureText(city.city).width,x=p.x+8,y=p.y-9;ctx.fillStyle="rgba(7,17,27,.76)";ctx.fillRect(x-3,y-8,w+6,16);ctx.fillStyle=celebrated?NEW_YEAR_COLOR:selected?"#e5ff8f":"#d5e1df";ctx.fillText(city.city,x,y);}}}
+const WEATHER_ICONS_VISIBLE_ZOOM=2.2,WEATHER_BATCH_TTL=10*60*1000;
+const weatherIconCache=new Map();
+let weatherBatchTime=0,weatherBatchPending=false,weatherBatchRetryAfter=0;
+function weatherIconForCode(code){
+  if(code===0)return{symbol:"☀",label:"Klar"};
+  if(code===1||code===2)return{symbol:"◐",label:code===1?"Überwiegend klar":"Teilweise bewölkt"};
+  if(code===3)return{symbol:"☁",label:"Bedeckt"};
+  if(code===45||code===48)return{symbol:"≋",label:"Nebel"};
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return{symbol:"☂",label:"Regen"};
+  if((code>=71&&code<=77)||(code>=85&&code<=86))return{symbol:"❄",label:"Schnee"};
+  if(code>=95&&code<=99)return{symbol:"⚡",label:"Gewitter"};
+  return null;
+}
+function drawWeatherIcons(){
+  const legend=$("#weatherLegend"),show=zoom>=WEATHER_ICONS_VISIBLE_ZOOM;
+  if(legend)legend.hidden=!show;
+  if(!show)return;
+  ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.clip();
+  for(const city of cities){
+    const weather=weatherIconCache.get(city);
+    if(!weather)continue;
+    const p=project(city.lon,city.lat);
+    if(!p.visible||p.z<.08)continue;
+    const x=p.x,y=p.y-15;
+    ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle="rgba(7,17,27,.92)";ctx.fill();
+    ctx.strokeStyle="rgba(213,247,106,.48)";ctx.lineWidth=.7;ctx.stroke();
+    ctx.font='13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f4f7e9";ctx.fillText(weather.symbol,x,y+.4);
+  }
+  ctx.restore();
+}
+async function updateGlobeWeather(){
+  const now=Date.now();
+  if(weatherBatchPending||now-weatherBatchTime<WEATHER_BATCH_TTL||now<weatherBatchRetryAfter)return;
+  weatherBatchPending=true;
+  try{
+    const query=new URLSearchParams({latitude:cities.map(c=>c.lat).join(","),longitude:cities.map(c=>c.lon).join(","),current:"weather_code,temperature_2m",timezone:"GMT"});
+    const response=await fetch(`https://api.open-meteo.com/v1/forecast?${query}`,{headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error(`HTTP ${response.status}`);
+    const payload=await response.json(),locations=Array.isArray(payload)?payload:[payload];
+    if(locations.length!==cities.length)throw new Error("Unerwartete Anzahl Wetterorte");
+    locations.forEach((location,index)=>{
+      const current=location?.current,code=current?.weather_code,temp=current?.temperature_2m,icon=weatherIconForCode(code);
+      if(!icon||!Number.isFinite(temp))return;
+      weatherIconCache.set(cities[index],{...icon,temperature:temp,code});
+    });
+    weatherBatchTime=Date.now();weatherBatchRetryAfter=0;
+  }catch(error){
+    console.warn("Globus-Wetter momentan nicht verfügbar.",error);
+    weatherBatchRetryAfter=Date.now()+60*1000;
+  }finally{weatherBatchPending=false;}
+}
 function launchFirework(lon,lat,now=performance.now()){
   if(reducedMotion||!newYearMode)return;
   fireworks.push({lon,lat,start:now,duration:1050,particles:Array.from({length:18},()=>({bearing:Math.random()*Math.PI*2,reach:.018+Math.random()*.025,size:.7+Math.random()*1.1}))});
@@ -108,4 +160,4 @@ function endPointer(e,allowClick){pointers.delete(e.pointerId);if(pinchUsed){if(
 canvas.addEventListener("pointerup",e=>endPointer(e,true));canvas.addEventListener("pointercancel",e=>endPointer(e,false));canvas.addEventListener("pointerleave",()=>{if(!pointers.size){hoveredCity=null;tooltip.hidden=true;}});canvas.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?ZOOM_FACTOR:1/ZOOM_FACTOR),canvasPoint(e));},{passive:false});canvas.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","=","-"].includes(e.key))return;e.preventDefault();if(e.key==="ArrowLeft")rotationLon-=8;if(e.key==="ArrowRight")rotationLon+=8;if(e.key==="ArrowUp")rotationLat=Math.min(85,rotationLat+8);if(e.key==="ArrowDown")rotationLat=Math.max(-85,rotationLat-8);if(e.key==="+"||e.key==="=")setZoom(zoom*ZOOM_FACTOR,{x:width/2,y:height/2});if(e.key==="-")setZoom(zoom/ZOOM_FACTOR,{x:width/2,y:height/2});});
 $("#zoneSearch").addEventListener("input",renderZoneList);$("#localButton").addEventListener("click",()=>selectZone(localZone,true));$("#rotationButton").addEventListener("click",()=>setAutoRotate(!autoRotate));$("#zoomIn").addEventListener("click",()=>setZoom(zoom*ZOOM_FACTOR,{x:width/2,y:height/2}));$("#zoomOut").addEventListener("click",()=>setZoom(zoom/ZOOM_FACTOR,{x:width/2,y:height/2}));$("#resetView").addEventListener("click",()=>{rotationLon=10;rotationLat=18;panX=panY=0;setZoom(1);setAutoRotate(!reducedMotion);});$("#copyLink").addEventListener("click",copySelectionLink);$("#newYearButton").addEventListener("click",()=>{newYearMode=!newYearMode;$("#newYearButton").setAttribute("aria-pressed",String(newYearMode));$("#newYearCard").hidden=!newYearMode;$("#newYearLegend").hidden=!newYearMode;if(newYearMode){updateNewYear();setAutoRotate(false);}else{fireworks=[];previousNewYearZones=null;lastBoundaryFirework=0;}});document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#zoneSearch").focus();}if(e.key==="Escape"&&document.activeElement===$("#zoneSearch")){$("#zoneSearch").value="";renderZoneList();$("#zoneSearch").blur();}});
 function animate(now){const delta=Math.min(now-lastFrame,50);lastFrame=now;if(autoRotate&&!pointers.size)rotationLon+=delta*.0018;drawSphere(new Date());requestAnimationFrame(animate);}
-const hashMatch=location.hash.match(/^#zone=(.+)$/);if(hashMatch){try{const requested=decodeURIComponent(hashMatch[1]);if(allZones.includes(requested))selectedZone=requested;}catch{}}selectedCity=cities.find(c=>c.zone===selectedZone)||null;if(selectedCity){rotationLon=-selectedCity.lon;rotationLat=Math.max(-65,Math.min(65,selectedCity.lat*.65));}$("#cityCount").textContent=`${cities.length} Referenzstädte · ${allZones.length} Zeitzonen`;$("#newYearLabel").textContent="Neujahr";setAutoRotate(autoRotate);renderZoneList();updateClocks();updateSunTimes();updateWeather();resize();new ResizeObserver(resize).observe(wrap);setInterval(updateClocks,1000);requestAnimationFrame(animate);
+const hashMatch=location.hash.match(/^#zone=(.+)$/);if(hashMatch){try{const requested=decodeURIComponent(hashMatch[1]);if(allZones.includes(requested))selectedZone=requested;}catch{}}selectedCity=cities.find(c=>c.zone===selectedZone)||null;if(selectedCity){rotationLon=-selectedCity.lon;rotationLat=Math.max(-65,Math.min(65,selectedCity.lat*.65));}$("#cityCount").textContent=`${cities.length} Referenzstädte · ${allZones.length} Zeitzonen`;$("#newYearLabel").textContent="Neujahr";setAutoRotate(autoRotate);renderZoneList();updateClocks();updateSunTimes();updateWeather();updateGlobeWeather();resize();new ResizeObserver(resize).observe(wrap);setInterval(()=>{updateClocks();updateGlobeWeather();},1000);requestAnimationFrame(animate);
