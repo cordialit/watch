@@ -14,3 +14,6 @@
 @media(min-width:1500px){.open-selection{right:45px}}
 @media(max-width:1000px){.open-selection{right:18px}.globe-wrap.selection-closed .weather-legend{right:18px;max-width:calc(100% - 36px)}}
 @media(max-width:700px){.open-selection{right:14px;bottom:43px}.globe-wrap.selection-closed .weather-legend{right:12px;max-width:calc(100% - 24px)}}
+
+/* Large, clearly visible close control with a touch-friendly hit area. */
+.selection-head #selectedRegion{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.selection-head .selection-actions{flex-shrink:0;gap:6px}.selection-head .selection-actions .close-selection{width:40px;height:40px;flex:0 0 40px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:rgba(255,255,255,.045);color:var(--text);font:400 32px/1 system-ui,sans-serif}.selection-head .selection-actions .close-selection:hover,.selection-head .selection-actions .close-selection:focus-visible{border-color:rgba(213,247,106,.65);background:rgba(213,247,106,.12);color:var(--accent)}
