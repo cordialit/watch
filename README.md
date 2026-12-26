@@ -1,22 +1,19 @@
 # WATCH — Die Welt. Jetzt.
 
-Eine eigenständige Weltzeit-Webseite mit einem drehbaren Globus. Sie zeigt die aktuelle Ortszeit für alle vom Browser unterstützten IANA-Zeitzonen und markiert zahlreiche Referenzstädte auf der Weltkugel.
+Eigenständige Weltzeit-Webseite mit dreh- und zoombarem Globus, Live-Zeiten für alle vom Browser unterstützten IANA-Zeitzonen und zahlreichen Referenzstädten.
 
 ## Funktionen
 
-- Globus mit Maus, Touch oder Pfeiltasten drehen
-- Zoom per Mausrad oder über die Plus-/Minus-Schaltflächen
-- Optionale automatische Drehung
-- Tag-/Nacht-Darstellung anhand der ungefähren Sonnenposition
-- Live-Uhr in UTC, in der eigenen Zeitzone und in der ausgewählten Zeitzone
-- Durchsuchbares Verzeichnis aller unterstützten IANA-Zeitzonen
-- Auswahl über das Verzeichnis oder durch Anklicken einer Stadt auf dem Globus
-- Kopierbarer Link zur ausgewählten Zeitzone (`#zone=...`)
+- Globus mit Maus, Touch oder Pfeiltasten drehen; Zoom und Pinch-Zoom
+- Tag-/Nacht-Darstellung und optionale automatische Drehung
+- Durchsuchbares IANA-Zeitzonenverzeichnis und kopierbare Zeitzonen-Links
+- Ungefähre Sonnenaufgangs- und Untergangszeiten für die ausgewählte Referenzstadt, einschließlich Polarnacht und Mitternachtssonne
+- Umschaltbare Neujahrsansicht: Countdown, Zahl der Zeitzonen im neuen Jahr und goldene, mitwandernde schematische Datumsgrenze
 - Responsives Layout ohne externe Bibliotheken, Konten oder Tracking
 
 ## Lokal starten
 
-Es ist kein Build-Schritt nötig. Öffne `index.html` direkt im Browser oder starte im Projektverzeichnis einen statischen Server:
+Kein Build-Schritt nötig. `index.html` öffnen oder im Projektverzeichnis:
 
 ```sh
 python3 -m http.server 8000
@@ -24,10 +21,8 @@ python3 -m http.server 8000
 
 Danach <http://localhost:8000> öffnen.
 
-## Auf GitHub Pages veröffentlichen
+## GitHub Pages
 
-1. In den Repository-Einstellungen **Pages** öffnen.
-2. Unter **Build and deployment** als Quelle **Deploy from a branch** wählen.
-3. Branch **main** und Ordner **/ (root)** auswählen und speichern.
+In den Repository-Einstellungen unter **Pages** als Quelle **Deploy from a branch**, Branch **main** und Ordner **/ (root)** wählen.
 
-Die Zeiten und Zeitzonendaten kommen aus der internationalen `Intl`-API des jeweiligen Browsers. Die Konturdaten des Globus sind bewusst vereinfacht; die Seite ist eine Weltzeit-Ansicht, keine kartografisch präzise Landkarte.
+Zeiten und Zeitzonen stammen aus der `Intl`-API des Browsers. Sonnenzeiten verwenden eine NOAA-Näherung. Landkonturen und die goldene Neujahrslinie sind bewusst schematisch; die Zuordnung der einzelnen Zeitzonen und Städte zum neuen Jahr wird dagegen mit den IANA-Daten berechnet.
