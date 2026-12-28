@@ -1,12 +1,15 @@
 "use strict";
 (() => {
   const STORAGE_KEY = "watch.rotationMode";
+  const REFERENCE_STORAGE_KEY = "watch.referenceCity";
   const MODES = new Set(["realtime", "automatic", "manual"]);
   const modeSelect = $("#rotationMode");
   const nowButton = $("#realtimeNow");
   const rotationButton = $("#rotationButton");
+  const referenceSelect = $("#referenceCity");
   let mode = readMode();
   let realtimeOffset = 0;
+  let referenceCity = readReferenceCity();
 
   function readMode() {
     try {
@@ -15,6 +18,71 @@
     } catch {
       return "automatic";
     }
+  }
+
+  function readReferenceCity() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(REFERENCE_STORAGE_KEY) || "null");
+      if (!saved || typeof saved.city !== "string" || typeof saved.zone !== "string") return null;
+      return cities.find(city => city.city === saved.city && city.zone === saved.zone) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function detectedReferenceCity() {
+    return cities.find(city => city.zone === localZone) || null;
+  }
+
+  function activeReferenceCity() {
+    return referenceCity || detectedReferenceCity();
+  }
+
+  function persistReferenceCity() {
+    try {
+      if (referenceCity) {
+        localStorage.setItem(REFERENCE_STORAGE_KEY, JSON.stringify({
+          city: referenceCity.city,
+          zone: referenceCity.zone
+        }));
+      } else {
+        localStorage.removeItem(REFERENCE_STORAGE_KEY);
+      }
+    } catch {}
+  }
+
+  function renderReferenceCities() {
+    const detected = detectedReferenceCity();
+    const fragment = document.createDocumentFragment();
+    const automatic = document.createElement("option");
+    automatic.value = "";
+    automatic.textContent = detected
+      ? `Automatisch: ${detected.city}, ${detected.country}`
+      : `Automatisch: ${localZone.replaceAll("_", " ")}`;
+    fragment.append(automatic);
+
+    const countries = new Map();
+    cities.forEach((city, index) => {
+      if (!countries.has(city.country)) countries.set(city.country, []);
+      countries.get(city.country).push({city, index});
+    });
+
+    for (const country of [...countries.keys()].sort((a, b) => a.localeCompare(b, "de"))) {
+      const group = document.createElement("optgroup");
+      group.label = country;
+      const entries = countries.get(country).sort((a, b) => a.city.city.localeCompare(b.city.city, "de"));
+      for (const {city, index} of entries) {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = city.city;
+        group.append(option);
+      }
+      fragment.append(group);
+    }
+
+    referenceSelect.replaceChildren(fragment);
+    const active = activeReferenceCity();
+    referenceSelect.value = active ? String(cities.indexOf(active)) : "";
   }
 
   // Die bestehende Projektion zeigt auf -rotationLon. So steht bei 12:00 UTC
@@ -35,31 +103,26 @@
     }
   }
 
-  function alignLocalZone() {
+  function alignReferenceCity() {
+    const city = activeReferenceCity();
     const now = new Date();
-    const localCity = cities.find(city => city.zone === localZone) || null;
 
-    // Browser liefern eine IANA-Zeitzone, aber keinen verlässlichen Ländernamen.
-    // Deshalb verwenden wir die Referenzstadt dieser Zone einschließlich Land.
-    selectZone(localZone, Boolean(localCity), localCity);
+    if (city) {
+      selectZone(city.zone, true, city);
+      showToast(`Referenzstadt: ${city.city}, ${city.country}`);
+      return;
+    }
 
     // Für Zonen ohne Referenzstadt dient der aktuelle UTC-Offset als
     // Längengrad-Fallback; es ist keine zusätzliche Standortfreigabe nötig.
-    if (!localCity) {
-      rotationLon = normalizeLon(-offsetMinutes(now, localZone) / 4);
-      rotationLat = 20;
-      panX = panY = 0;
-      setZoom(Math.max(zoom, FOCUS_ZOOM));
-      setAutoRotate(false);
-    }
-
-    // Die lokale Ausrichtung bleibt als Versatz erhalten, während die
-    // Echtzeitdrehung weiterläuft.
+    selectZone(localZone, false, null);
+    rotationLon = normalizeLon(-offsetMinutes(now, localZone) / 4);
+    rotationLat = 20;
+    panX = panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
+    setAutoRotate(false);
     syncRealtimeOffset();
-    const place = localCity
-      ? `${localCity.city}, ${localCity.country}`
-      : localZone.replaceAll("_", " ");
-    showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${place}`);
+    showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${localZone.replaceAll("_", " ")}`);
   }
 
   function applyMode(next, persist = true) {
@@ -83,10 +146,16 @@
 
     if (mode === "realtime") {
       setAutoRotate(false);
-      // Beim Laden mit gespeichertem Echtzeitmodus gilt weiterhin die aktuelle
-      // UTC-Zeit. Nur ein Wechsel während der Nutzung behält den aktuellen Winkel.
+      // Beim Laden mit gespeichertem Echtzeitmodus startet die Ansicht an der
+      // aktiven Referenzstadt. Ein Wechsel während der Nutzung behält den Winkel.
       if (!persist) {
-        realtimeOffset = 0;
+        const city = activeReferenceCity();
+        if (city) {
+          rotationLat = Math.max(-85, Math.min(85, city.lat));
+          realtimeOffset = normalizeLon(-city.lon - realtimeBaseLon(new Date()));
+        } else {
+          realtimeOffset = 0;
+        }
         alignRealtime();
       }
     } else if (mode === "automatic") {
@@ -97,9 +166,14 @@
   }
 
   modeSelect.addEventListener("change", () => applyMode(modeSelect.value));
+  referenceSelect.addEventListener("change", () => {
+    referenceCity = referenceSelect.value === "" ? null : cities[Number(referenceSelect.value)] || null;
+    persistReferenceCity();
+    alignReferenceCity();
+  });
   nowButton.addEventListener("click", () => {
     if (mode !== "realtime") return;
-    alignLocalZone();
+    alignReferenceCity();
   });
 
   // Nach einer Stadtauswahl wird deren Winkel im Echtzeitmodus als Versatz
@@ -143,5 +217,6 @@
     requestAnimationFrame(animate);
   };
 
+  renderReferenceCities();
   applyMode(mode, false);
 })();
