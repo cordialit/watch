@@ -58,6 +58,10 @@ for (const [instant,count] of [
 assert.equal(newYearCache.targetYear,2028);
 $("#follow").checked=true;
 $("#duration").value="15";
+setTime(new Date("2026-12-31T10:00:04Z"),60);
+assert.equal(flight.city.city,"Kiritimati");
+setTime(new Date("2027-01-01T12:00:00Z"));
+assert.equal(flight.city.city,"Bakerinsel");
 setTime(new Date("2026-12-31T22:59:54Z"));
 assert.equal($("#greeting").textContent,"6");
 $("#freeze").emit("click");
@@ -68,6 +72,14 @@ assert.ok($("#greeting").textContent.includes("Frohes"));
 assert.ok(fireworks.some(b=>b.lon===cityNamed("Nieder-Olm").lon));
 setTime(null);
 assert.equal(simulation,null);
+let prior=0;
+for(let m=0;m<=1560;m+=15){
+  tick(new Date(Date.UTC(2026,11,31,10,m)).toISOString());
+  updateClocks();
+  assert.ok(newYearCache.count>=prior);
+  prior=newYearCache.count;
+}
+assert.equal(prior,allZones.length);
 assert.equal(offsetMinutes(new Date("2027-07-01"),"Europe/Berlin"),120);
 assert.equal(offsetMinutes(new Date("2027-01-01"),"Europe/Berlin"),60);
 console.log("OK",cities.length,"cities",allZones.length,"zones");

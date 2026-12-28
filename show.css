@@ -36,3 +36,16 @@
 .dimmed .stage{filter:brightness(.64)}
 @media(max-width:600px){#transport{width:94vw}#stamp{width:100%;text-align:center}.testing .app-shell{padding-bottom:105px}#broadcast{bottom:17%}}
 [hidden]{display:none!important}
+
+.cinema.idle #screenTools{opacity:0}
+.cinema.idle #screenTools:focus-within{opacity:.15}
+@media (max-width:600px){
+  .testing .stage{padding-bottom:105px}
+  .testing.cinema .stage{padding-bottom:0}
+  .cinema #moment{top:18%}
+  #desk #marks button{padding-inline:6px}
+}
+@media (min-width:1001px) and (max-width:1320px){
+  .new-year-card{width:205px;left:14px}
+  .stage .selection-card{width:215px;right:14px}
+}

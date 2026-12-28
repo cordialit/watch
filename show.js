@@ -5,6 +5,7 @@ const effectTime=()=>simulation ? simulation.elapsed+(simulation.rate?performanc
 const iso=d=>d.toISOString().slice(0,19);
 const cityNamed=name=>cities.find(c=>c.city===name);
 const stops=[
+ ["Kiritimati","🇰🇮 Happy New Year!"],["Waitangi","🇳🇿 Happy New Year!"],["Pago Pago","🇦🇸 Manuia le Tausaga Fou!"],
  ["Sydney","🇦🇺 Happy New Year!"],["Tokio","🇯🇵 明けましておめでとう！"],
  ["Auckland","🇳🇿 Happy New Year!"],["Dubai","🇦🇪 سنة جديدة سعيدة"],
  ["Mumbai","🇮🇳 नया साल मुबारक!"],["Shanghai","🇨🇳 新年快乐！"],
@@ -27,6 +28,7 @@ function buildSchedule(year){
     seen.add(at);
     schedule.push({city,message,at});
   }
+  schedule.push({city:{city:"Bakerinsel",zone:"Etc/GMT+12",lat:.19,lon:-176.48},message:"Rund um die Welt!",at:target+43200000});
   schedule.sort((a,b)=>a.at-b.at);
 }
 function cue(city){
@@ -39,20 +41,22 @@ function moveCamera(now){
   const f=flight,t=Math.min(1,Math.max(0,(now-f.start)/1350)),u=t*t*(3-2*t);
   rotationLon=f.lon+f.dx*u;
   rotationLat=f.lat+(f.city.lat-f.lat)*u;
-  zoom=f.z+(1.24-f.z)*u;
+  zoom=f.z+((tvMode?1.12:1.04)-f.z)*u;
   updateRadius();
   if(t===1)flight=null;
   return true;
 }
 function direct(now,year){
   buildSchedule(year);
-  const rate=simulation?.rate||1;
-  const stop=schedule.find(s=>s.at>=+now-Number($("#duration").value||15)*1000 && s.at<=+now+Math.min(600000,20000*rate));
+  const rate=simulation?.resume||1;
+  const hold=Math.min(900000,Math.max(Number($("#duration").value||15)*1000,rate*5000));
+  const stop=schedule.find(s=>s.at>=+now-hold && s.at<=+now+Math.min(600000,20000*rate));
   const remain=stop?Math.ceil((stop.at-now)/1000):Infinity;
   if(stop && lastStop!==stop.at){
     lastStop=stop.at;
     cue(stop.city);
   }
+  if(!stop && lastStop){lastStop="";lastTour=-18001;}
   if(tvMode&&!stop && performance.now()-lastTour>18000){
     lastTour=performance.now();
     cue(cityNamed(stops[Math.floor(lastTour/18000)%stops.length][0]));
@@ -83,6 +87,7 @@ function setTime(date,rate=1){
   $("#yearMode").textContent=simulation?"GENERALPROBE":"SILVESTER LIVE";
   document.body?.classList.toggle("testing",!!simulation);
   updateClocks();
+  if(date && Math.abs(+date-(newYearCache.target-14*3600000))<2000){const k=cityNamed("Kiritimati");if(newYearCache.count)launchFirework(k.lon,k.lat,effectTime(),15000);}
 }
 function run(date,rate){
   $("#desk").close();
@@ -138,9 +143,10 @@ async function awake(){
 async function screenMode(on){
   tvMode=on;
   document.body.classList.toggle("cinema",on);
+  document.activeElement?.blur?.();
   $("#broadcast").hidden=$("#screenTools").hidden=!on;
   if(on){
-    lastStop="";lastTour=performance.now();
+    lastStop="";lastTour=-18001;
     updateClocks();reveal();awake();
     try{await document.documentElement.requestFullscreen();}catch{}
   }else{
@@ -152,6 +158,7 @@ async function screenMode(on){
 }
 $("#tv").addEventListener("click",()=>screenMode(true));
 $("#leave").addEventListener("click",()=>screenMode(false));
+$("#follow").addEventListener("change",()=>{flight=null;lastStop="";});
 $("#dim").addEventListener("click",()=>document.body.classList.toggle("dimmed"));
 document.addEventListener("fullscreenchange",()=>{if(tvMode&&!document.fullscreenElement)screenMode(false);});
 document.addEventListener("visibilitychange",awake);

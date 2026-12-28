@@ -119,11 +119,12 @@ function drawFireworks(now){
   for(const b of fireworks){
     const p=project(b.lon,b.lat);
     if(!p.visible||now<b.start)continue;
+    const cycle=Math.floor((now-b.start)/1500);
     const t=((now-b.start)%1500)/Math.min(b.duration,1500);
     const r=Math.max(26,Math.min(radius*.2,82));
-    const x=p.x,y=p.y-r*.72;
+    const x=p.x+(cycle?Math.sin(cycle*7+b.lon)*r*.44:0),y=p.y-r*(.72+.21*Math.sin(cycle*3+b.lat));
     ctx.globalAlpha=1;
-    ctx.strokeStyle=b.hue;
+    ctx.strokeStyle=cycle%2?"#ffe09a":b.hue;
     ctx.lineWidth=1.6;
     if(t<.23){
       const f=1-(1-t/.23)**2;
@@ -137,8 +138,8 @@ function drawFireworks(now){
     for(const star of b.particles){
       if(age>star.life)continue;
       const dx=Math.cos(star.angle)*star.speed*r,dy=Math.sin(star.angle)*star.speed*r;
-      const tail=Math.max(0,age-(b.rain?.15:.055));
-      const gravity=b.rain?.95:.48;
+      const tail=Math.max(0,age-(b.rain ? .17 : .075));
+      const gravity=b.rain ? .95 : .48;
       const dist=u=>1-Math.exp(-3.6*u);
       ctx.globalAlpha=(1-age/star.life)**.65;
       ctx.beginPath();ctx.moveTo(x+dx*dist(tail),y+dy*dist(tail)+gravity*r*tail*tail);
