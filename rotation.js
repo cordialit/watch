@@ -102,18 +102,32 @@
     }
   }
 
-  function focusCity(city) {
-    // Die Winkel erst nach der Fachauswahl setzen, damit kein späterer
-    // Auswahlschritt oder Frame die gerade gewählte Stadt wieder überschreibt.
-    rotationLon = normalizeLon(-city.lon);
-    rotationLat = Math.max(-85, Math.min(85, city.lat));
-    panX = panY = 0;
-    setZoom(Math.max(zoom, FOCUS_ZOOM));
+  function refreshGlobeCenter() {
     // setZoom bricht bei unverändertem Faktor ab. Die Mitte muss trotzdem
     // neu berechnet werden, damit keine alte Verschiebung bestehen bleibt.
     updateRadius();
     setAutoRotate(false);
     syncRealtimeOffset();
+  }
+
+  function focusCity(city) {
+    rotationLon = normalizeLon(-city.lon);
+    rotationLat = Math.max(-85, Math.min(85, city.lat));
+    panX = panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
+    refreshGlobeCenter();
+  }
+
+  function focusZoneWithoutCity() {
+    // Die Ortsliste enthält wesentlich mehr IANA-Zeit zonen als cityData
+    // Referenzstädte. Auch diese Einträge müssen sicht bars reagieren.
+    // Ohne Koordinaten ist nur der mittlere Längengrad der Zeitzone bekannt.
+    rotationLon = normalizeLon(-offsetMinutes(new Date(), selectedZone) / 4);
+    rotationLat = 20;
+    panX = panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
+    refreshGlobeCenter();
+    showToast(`${selectedZone.replaceAll("_", " ")}: ungefähre Zeitzonenmitte, keine Referenzstadt hinterlegt.`);
   }
 
   function alignReferenceCity() {
@@ -134,9 +148,7 @@
     rotationLat = 20;
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
-    updateRadius();
-    setAutoRotate(false);
-    syncRealtimeOffset();
+    refreshGlobeCenter();
     showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${localZone.replaceAll("_", " ")}`);
   }
 
@@ -144,7 +156,7 @@
     if (!MODES.has(next)) next = "automatic";
     const changed = mode !== next;
 
-    // Ein manueller Moduswechsel darf die sichtbare Position nicht verändern.
+    // Ein manueller Moduswechsel darf die sicht bare Position nicht verändern.
     // Der aktuelle Winkel wird daher als Versatz zur Echtzeitbasis übernommen.
     if (persist && changed && next === "realtime") {
       realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(new Date()));
@@ -191,13 +203,15 @@
     alignReferenceCity();
   });
 
-  // Alle Stadtauswahlen – Referenzmenü, Zeitzonenliste und Globus – verwenden
-  // denselben abschließenden Zentrierungsschritt.
+  // Die Fachauswahl zunächst ohne eigene Drehung ausführen. Erst danach wird
+  // genau einmal zentriert, damit kein späterer Auswahlschritt den Winkel
+  // überschreibt. Das gilt für Liste, Referenzmenü, lokale Zeit und Globus.
   const appSelectZone = selectZone;
   selectZone = function (zone, rotate = false, city = null) {
-    appSelectZone(zone, rotate, city);
-    if (rotate && selectedCity) focusCity(selectedCity);
-    else if (rotate) syncRealtimeOffset();
+    appSelectZone(zone, false, city);
+    if (!rotate) return;
+    if (selectedCity) focusCity(selectedCity);
+    else focusZoneWithoutCity();
   };
 
   // Diese Listener laufen nach den vorhandenen app.js-Listenern. Während einer
