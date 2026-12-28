@@ -9,7 +9,7 @@ Eigenständige Weltzeit-Webseite mit dreh- und zoombarem Globus, Live-Zeiten fü
 - Durchsuchbares IANA-Zeitzonenverzeichnis und kopierbare Zeitzonen-Links
 - Ungefähre Sonnenaufgangs- und Untergangszeiten für die ausgewählte Referenzstadt, einschließlich Polarnacht und Mitternachtssonne
 - Umschaltbare Neujahrsansicht: Countdown, Zahl der Zeitzonen im neuen Jahr und goldene, mitwandernde schematische Datumsgrenze
-- Responsives Layout ohne externe Bibliotheken, Konten oder Tracking
+- Responsives Layout ohne Anmeldung oder eigenes Tracking
 
 ## Lokal starten
 
@@ -26,3 +26,15 @@ Danach <http://localhost:8000> öffnen.
 In den Repository-Einstellungen unter **Pages** als Quelle **Deploy from a branch**, Branch **main** und Ordner **/ (root)** wählen.
 
 Zeiten und Zeitzonen stammen aus der `Intl`-API des Browsers. Sonnenzeiten verwenden eine NOAA-Näherung. Landkonturen und die goldene Neujahrslinie sind bewusst schematisch; die Zuordnung der einzelnen Zeitzonen und Städte zum neuen Jahr wird dagegen mit den IANA-Daten berechnet.
+
+## Version 2026.12.28-10
+
+Die Suche berücksichtigt Referenzstädte und alternative Zeitzonennamen. Die Liste enthält UTC−12 (Etc/GMT+12) für den vollständigen Jahreswechsel. Die Anzahl hängt von den Zeitzonendaten des Browsers ab.
+
+Unter **Neujahr → Feuerwerk testen** startet eine kurze Probe, ohne die Uhr oder den Zähler zu verstellen. Bei reduzierter Bewegung ist sie deaktiviert.
+
+D3 und Natural Earth werden über jsDelivr geladen. Ohne diese Dienste bleiben grobe Konturen verfügbar. Open-Meteo erhält für das Wetter die Koordinaten der Referenzstädte. Browser stellen dabei direkte Verbindungen zu den Anbietern her. Sortierung, Drehmodus und Referenzstadt werden lokal gespeichert.
+
+## Regressionstests
+
+Im Stammverzeichnis mit Node.js 24 `node tests/regression.cjs` ausführen. Die Tests simulieren DOM, Netzwerk und Uhr. Rendering, Gesten und Live-Wetter erfordern zusätzlich einen Browser.

@@ -1,0 +1,62 @@
+// Run from the repository root. DOM and network are simulated, time is deterministic.
+global.assert = require("node:assert/strict")
+const fs=require('fs'),vm=require('vm'),html=fs.readFileSync('index.html','utf8')
+let time=Date.parse('2026-12-31T09:59:59Z'),D=Date
+global.Date=class extends D{constructor(...a){super(...(a.length?a:[time]))}static now(){return time}}
+class E{
+ constructor(){this.value='';this.children=[];this.style={};this.dataset={};this.events={};this.classList={toggle(){},add(){},remove(){}}}
+ addEventListener(k,f){(this.events[k]??=[]).push(f)} emit(k,e={}){e.stopImmediatePropagation=()=>e.stop=true;for(let f of this.events[k]||[]){f(e);if(e.stop)break}}
+ querySelector(k){return this[k]??=new E}
+ getContext(){return new Proxy({},{get:()=>()=>({})})} getBoundingClientRect(){return {width:900,height:650}}
+ append(...x){for(let a of x){let i=this.children.indexOf(a);if(i>=0)this.children.splice(i,1);this.children.push(a)}}appendChild(x){this.append(x)}replaceChildren(x){this.children=x?.children||[]}setAttribute(){}removeAttribute(){}focus(){document.activeElement=this}blur(){document.activeElement=document}contains(){return false}
+}
+global.document=new E;Object.assign(document,{scripts:[],head:new E,createElement:()=>new E,createDocumentFragment:()=>new E})
+for(let [,id] of html.matchAll(/id="(.*?)"/g))document['#'+id]=new E
+document.querySelector=k=>{if(!document[k])throw Error(k);return document[k]}
+Object.assign(global,{window:global,location:{hash:''},matchMedia:()=>({matches:false}),fetch:()=>new Promise(()=>{}),ResizeObserver:class{observe(){}},devicePixelRatio:1,requestAnimationFrame(){},setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},tick:s=>time=D.parse(s)})
+for(let [,f] of html.matchAll(/script src="([\w.-]+)/g))vm.runInThisContext(fs.readFileSync(f,'utf8'),{filename:f})
+vm.runInThisContext(`
+const search = $("#zoneSearch"), list = $("#zoneList");
+for (const city of cities) {
+  selectZone(city.zone,true,city);
+  assert.equal(selectedCity,city);
+  assert.ok(Number.isFinite(rotationLon));
+}
+for(const [query,name] of [["Tokio","Tokio"],["Tokyo","Tokio"],[" Wien ","Wien"],["Mumbai","Mumbai"],["Hanoi","Hanoi"]]){
+  search.value=query;
+  search.emit("input");
+  assert.equal(list.children.length,1,query);
+  list.children[0].emit("click");
+  assert.equal(selectedCity.city,name);
+}
+assert.equal(offsetFor(new Date(),selectedZone),"UTC+07:00");
+assert.equal(canonicalZone("Asia/Saigon"),selectedZone);
+assert.equal(selectionHash(),"#zone=Asia%2FHo_Chi_Minh&city=Hanoi");
+search.focus();
+document.emit("keydown",{key:"Escape"});
+assert.equal(search.value,"");
+assert.equal($("#selectionCard").hidden,false);
+$("#zoneSort").value="time";
+$("#zoneSort").emit("change");
+assert.equal(list.children[0].dataset.zone,"Etc/GMT+12");
+assert.equal(list.children.at(-1).dataset.zone,"Pacific/Kiritimati");
+$("#newYearButton").emit("click");
+assert.equal(newYearCache.count,0);
+$("#preview").emit("click");
+assert.equal(fireworks.length,7);
+assert.equal(newYearCache.count,0);
+for (const [instant,count] of [
+  ["2026-12-31T10:00:00Z",1],
+  ["2027-01-01T11:59:59Z",allZones.length-1],
+  ["2027-01-01T12:00:00Z",allZones.length],
+  ["2027-01-02T12:00:00Z",0]
+]){
+  tick(instant);
+  updateClocks();
+  assert.equal(newYearCache.count,count,instant);
+}
+assert.equal(newYearCache.targetYear,2028);
+assert.equal(offsetMinutes(new Date("2027-07-01"),"Europe/Berlin"),120);
+assert.equal(offsetMinutes(new Date("2027-01-01"),"Europe/Berlin"),60);
+console.log("OK",cities.length,"cities",allZones.length,"zones");
+`)

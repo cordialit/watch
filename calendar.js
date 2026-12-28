@@ -21,19 +21,19 @@
 
   // In der Liste ist neben der Uhrzeit auch sichtbar, ob der lokale
   // Kalendertag bereits weiter oder noch zurück liegt.
-  const appUpdateZoneListTimes = updateZoneListTimes;
   updateZoneListTimes = function () {
-    appUpdateZoneListTimes();
     const now = new Date();
     for (const item of $("#zoneList").children) {
       const zone = item.dataset.zone;
       const difference = dayDifference(now, zone);
       const suffix = difference > 0 ? " · +1 Tag" : difference < 0 ? " · −1 Tag" : "";
-      item.querySelector("[data-role='offset']").textContent = `${shortOffset(now, zone)}${suffix}`;
+      item.querySelector("[data-role='time']").textContent = timeFor(now,zone);
+      item.querySelector("[data-role='offset']").textContent = shortOffset(now,zone)+suffix;
+      item.classList.toggle("new-year",Boolean(newYearMode && newYearCache?.zones[zone]));
     }
   };
 
-  newYearTarget = function (date) {
+  function newYearTarget (date) {
     const year = date.getUTCFullYear();
     const current = Date.UTC(year, 0, 1);
     const next = Date.UTC(year + 1, 0, 1);
@@ -63,6 +63,7 @@
       lastBoundaryFirework = 0;
     }
 
+    const previousCount = newYearCache?.count;
     let count = 0;
     let onTargetDay = 0;
     let next = Infinity;
@@ -119,13 +120,13 @@
           : "Noch hat keine Zeitzone das neue Jahr erreicht.";
     $("#newYearProgress").style.width = `${count / allZones.length * 100}%`;
 
-    const nextText = nextZone ? `Nächste Zone: ${zoneName(nextZone)} · ${timeFor(new Date(next), nextZone)}` : "";
+    const nextText = nextZone ? `Nächste Zone: ${zoneName(nextZone)} · ${timeFor(new Date(next), "UTC")} UTC` : "";
     $("#newYearNext").textContent = count === allZones.length
       ? `Die Neujahrswelle ${targetYear} ist einmal um die Welt gelaufen.`
       : remaining > 0
         ? `Countdown bis Mitternacht (UTC): ${days} T ${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}${nextText ? ` · ${nextText}` : ""}`
         : `Die goldene Grenze wandert weiter westwärts.${nextText ? ` · ${nextText}` : ""}`;
 
-    updateZoneListTimes();
+    if (count !== previousCount) updateZoneListTimes();
   };
 })();

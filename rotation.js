@@ -1,5 +1,5 @@
 "use strict";
-(() => {
+function initRotation() {
   const STORAGE_KEY = "watch.rotationMode";
   const REFERENCE_STORAGE_KEY = "watch.referenceCity";
   const MODES = new Set(["realtime", "automatic", "manual"]);
@@ -24,7 +24,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(REFERENCE_STORAGE_KEY) || "null");
       if (!saved || typeof saved.city !== "string" || typeof saved.zone !== "string") return null;
-      return cities.find(city => city.city === saved.city && city.zone === saved.zone) || null;
+      return cities.find(city => city.city === saved.city && city.zone === canonicalZone(saved.zone)) || null;
     } catch {
       return null;
     }
@@ -189,7 +189,7 @@
       setAutoRotate(false);
       // Beim Laden mit gespeichertem Echtzeitmodus startet die Ansicht an der
       // aktiven Referenzstadt. Ein Wechsel während der Nutzung behält den Winkel.
-      if (!persist) {
+      if (!persist && !requestedZone) {
         const city = activeReferenceCity();
         if (city) {
           rotationLat = Math.max(-85, Math.min(85, city.lat));
@@ -263,4 +263,4 @@
 
   renderReferenceCities();
   applyMode(mode, false);
-})();
+}

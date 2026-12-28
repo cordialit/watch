@@ -28,22 +28,34 @@
       || a.localeCompare(b, "de");
   }
 
+  const searchNames = new Map(allZones.map(zone => {
+    const terms = [zone,zone.replaceAll("_"," "),zoneName(zone)];
+    for(const [alias,name] of aliases) if(name===zone) terms.push(alias.replaceAll("_"," "));
+    return [zone,normalize(terms.join(" "))];
+  }));
+
   renderZoneList = function () {
-    const query = normalize($("#zoneSearch").value);
-    const filtered = allZones
-      .filter(zone => normalize(zone.replaceAll("_", " ")).includes(query))
-      .sort((a, b) => compareZones(a, b));
+    const query = normalize($("#zoneSearch").value.trim());
+    const now = new Date();
+    const filtered = [];
+    for(const zone of allZones) {
+      const matches = query ? cities.filter(c=>c.zone===zone && normalize(c.city).includes(query)) : [];
+      if(matches.length) {
+        for(const city of matches) filtered.push({zone,city});
+      } else if(searchNames.get(zone).includes(query)) filtered.push({zone});
+    }
+    filtered.sort((a,b)=>compareZones(a.zone,b.zone,now));
     const fragment = document.createDocumentFragment();
 
-    for (const zone of filtered) {
+    for (const {zone,city} of filtered) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "zone-item";
       button.dataset.zone = zone;
       button.innerHTML = `<span><span class="zone-name"></span><span class="zone-region"></span></span><span class="zone-time"><span data-role="time"></span><span class="zone-offset" data-role="offset"></span></span>`;
-      button.querySelector(".zone-name").textContent = zoneName(zone);
+      button.querySelector(".zone-name").textContent = city?.city || zoneName(zone);
       button.querySelector(".zone-region").textContent = regionName(zone);
-      button.addEventListener("click", () => selectZone(zone, true));
+      button.addEventListener("click", () => selectZone(zone, true, city));
       fragment.append(button);
     }
 
@@ -82,5 +94,4 @@
   list.addEventListener("focusout", () => { lastSortMinute = -1; });
 
   sortSelect.value = sortMode;
-  renderZoneList();
 })();
