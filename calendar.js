@@ -1,0 +1,131 @@
+"use strict";
+
+(() => {
+  function dayDifference(date, zone) {
+    const local = numericParts(date, zone);
+    const utc = numericParts(date, "UTC");
+    return Math.round((
+      Date.UTC(local.year, local.month - 1, local.day)
+      - Date.UTC(utc.year, utc.month - 1, utc.day)
+    ) / 86400000);
+  }
+
+  dayRelation = function (date, zone) {
+    const difference = dayDifference(date, zone);
+    return difference > 0
+      ? "Nächster Tag gegen UTC"
+      : difference < 0
+        ? "Vorheriger Tag gegen UTC"
+        : "Gleiches Datum wie UTC";
+  };
+
+  // In der Liste ist neben der Uhrzeit auch sichtbar, ob der lokale
+  // Kalendertag bereits weiter oder noch zurück liegt.
+  const appUpdateZoneListTimes = updateZoneListTimes;
+  updateZoneListTimes = function () {
+    appUpdateZoneListTimes();
+    const now = new Date();
+    for (const item of $("#zoneList").children) {
+      const zone = item.dataset.zone;
+      const difference = dayDifference(now, zone);
+      const suffix = difference > 0 ? " · +1 Tag" : difference < 0 ? " · −1 Tag" : "";
+      item.querySelector("[data-role='offset']").textContent = `${shortOffset(now, zone)}${suffix}`;
+    }
+  };
+
+  newYearTarget = function (date) {
+    const year = date.getUTCFullYear();
+    const current = Date.UTC(year, 0, 1);
+    const next = Date.UTC(year + 1, 0, 1);
+    const time = date.getTime();
+
+    // Die Welle für den 1. Januar beginnt bei UTC+14 bereits am 31. Dezember
+    // um 10:00 UTC und endet bei UTC−12 am 1. Januar um 12:00 UTC. Das Ergebnis
+    // bleibt bis zum lokalen 2. Januar überall erhalten, statt nach UTC-
+    // Mitternacht vorzeitig auf das folgende Neujahr umzuschalten.
+    const waveStart = current - 14 * 3600000;
+    const waveEnd = current + 36 * 3600000;
+    return time >= waveStart && time < waveEnd
+      ? {targetYear: year, target: current}
+      : {targetYear: year + 1, target: next};
+  };
+
+  updateNewYear = function () {
+    const now = new Date();
+    const nowSeconds = Math.floor(now.getTime() / 1000) * 1000;
+    const {targetYear, target} = newYearTarget(now);
+    const remaining = target - now.getTime();
+    const zones = {};
+
+    if (newYearCache && newYearCache.targetYear !== targetYear) {
+      previousNewYearZones = null;
+      fireworks = [];
+      lastBoundaryFirework = 0;
+    }
+
+    let count = 0;
+    let onTargetDay = 0;
+    let next = Infinity;
+    let nextZone = "";
+
+    for (const zone of allZones) {
+      const parts = numericParts(now, zone);
+      const localTime = localTimestamp(parts);
+      const offset = Math.round((localTime - nowSeconds) / 60000);
+      const hasReached = localTime >= target;
+      zones[zone] = hasReached;
+      if (hasReached) count++;
+      if (parts.year === targetYear && parts.month === 1 && parts.day === 1) onTargetDay++;
+
+      const candidate = target - offset * 60000;
+      if (!hasReached && candidate > now.getTime() && candidate < next) {
+        next = candidate;
+        nextZone = zone;
+      }
+    }
+
+    // Schematische Linie: 15° pro Stunde, von UTC+14 bis UTC−12 westwärts.
+    const hours = remaining / 3600000;
+    const boundaryLon = hours <= 14 && hours >= -12 ? normalizeLon(hours * 15) : null;
+
+    if (!reducedMotion && previousNewYearZones) {
+      for (const city of cities) {
+        if (!previousNewYearZones[city.zone] && zones[city.zone]) {
+          launchFirework(city.lon, city.lat, now.getTime(), 15000);
+        }
+      }
+    }
+    previousNewYearZones = zones;
+
+    if (newYearMode && !reducedMotion && boundaryLon !== null && now.getTime() - lastBoundaryFirework >= 25000) {
+      launchFirework(boundaryLon, -48 + Math.random() * 96, now.getTime());
+      lastBoundaryFirework = now.getTime();
+    }
+
+    newYearCache = {targetYear, target, zones, count, boundaryLon};
+
+    const days = Math.floor(Math.max(0, remaining) / 86400000);
+    const hrs = Math.floor(Math.max(0, remaining) / 3600000) % 24;
+    const mins = Math.floor(Math.max(0, remaining) / 60000) % 60;
+    const secs = Math.floor(Math.max(0, remaining) / 1000) % 60;
+
+    $("#newYearTitle").textContent = `Neujahr ${targetYear}`;
+    $("#newYearStatus").textContent = onTargetDay === allZones.length
+      ? `Überall ist jetzt der 1. Januar ${targetYear}.`
+      : count === allZones.length
+        ? `Alle Zeitzonen haben den 1. Januar ${targetYear} erreicht.`
+        : count
+          ? `${count} von ${allZones.length} Zeitzonen haben bereits den 1. Januar ${targetYear} erreicht.`
+          : "Noch hat keine Zeitzone das neue Jahr erreicht.";
+    $("#newYearProgress").style.width = `${count / allZones.length * 100}%`;
+
+    const nextText = nextZone ? `Nächste Zone: ${zoneName(nextZone)} · ${timeFor(new Date(next), nextZone)}` : "";
+    $("#newYearNext").textContent = count === allZones.length
+      ? `Die Neujahrswelle ${targetYear} ist einmal um die Welt gelaufen.`
+      : remaining > 0
+        ? `Countdown bis Mitternacht (UTC): ${days} T ${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}${nextText ? ` · ${nextText}` : ""}`
+        : `Die goldene Grenze wandert weiter westwärts.${nextText ? ` · ${nextText}` : ""}`;
+
+    updateZoneListTimes();
+  };
+})();
