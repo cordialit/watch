@@ -38,6 +38,13 @@
   function applyMode(next, persist = true) {
     if (!MODES.has(next)) next = "automatic";
     const changed = mode !== next;
+
+    // Ein manueller Moduswechsel darf die sichtbare Position nicht verändern.
+    // Der aktuelle Winkel wird daher als Versatz zur Echtzeitbasis übernommen.
+    if (persist && changed && next === "realtime") {
+      realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(new Date()));
+    }
+
     mode = next;
     if (persist) {
       try { localStorage.setItem(STORAGE_KEY, mode); } catch {}
@@ -49,7 +56,9 @@
 
     if (mode === "realtime") {
       setAutoRotate(false);
-      if (changed || !persist) {
+      // Beim Laden mit gespeichertem Echtzeitmodus gilt weiterhin die aktuelle
+      // UTC-Zeit. Nur ein Wechsel während der Nutzung behält den aktuellen Winkel.
+      if (!persist) {
         realtimeOffset = 0;
         alignRealtime();
       }
