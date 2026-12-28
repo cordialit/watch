@@ -222,6 +222,7 @@ function initRotation() {
   // überschreibt. Das gilt für Liste, Referenzmenü, lokale Zeit und Globus.
   const appSelectZone = selectZone;
   selectZone = function (zone, rotate = false, city = null) {
+    flight=null;stationCity=null;
     appSelectZone(zone, false, city);
     if (!rotate) return;
     if (selectedCity) focusCity(selectedCity);
@@ -245,7 +246,7 @@ function initRotation() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     lastFrame = performance.now();
-    if (mode === "realtime" && !pointers.size) alignRealtime();
+    if (!newYearMode && mode === "realtime" && !pointers.size) alignRealtime();
   });
 
   animate = function (now) {
@@ -253,7 +254,7 @@ function initRotation() {
     const delta = Math.min(now - lastFrame, 80);
     lastFrame = now;
     const date = clockDate();
-    if (moveCamera(now) || (newYearMode && $("#follow").checked && (tvMode || lastStop))) {
+    if (moveCamera(now) || (newYearMode && (tvMode || lastStop || camera.value==="free"))) {
       // The director owns the view during a scheduled stop.
     } else if (mode === "realtime") {
       if (!pointers.size) alignRealtime();

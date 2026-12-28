@@ -42,3 +42,7 @@ Im Stammverzeichnis mit Node.js 24 `node tests/regression.cjs` ausführen. Die T
 ## Silvesterstudio · 2026.12.28-13
 
 Neujahr → Generalprobe öffnet den Simulator. Alle Eingaben sind UTC. Sprungmarken starten 15 Sekunden vor dem Jahreswechsel der Stadt. Während der Simulation zeigt die Leiste die Testzeit. Live beendet sie. Die Weltreise dauert bei 60× rund 26 Minuten. Wetter bleibt im Test ausgeblendet. TV-Modus nutzt nach Möglichkeit Vollbild und eine Bildschirmsperre gegen Standby. Über Regie lässt sich die Simulation dort ebenfalls öffnen.
+
+## Kameramodus · 2026.12.28-16
+
+Unter Neujahr → Generalprobe oder TV-Modus → Regie wird die Wahl sofort lokal gespeichert. Silvester folgt ausschließlich den Jahreswechseln. Weltreise wechselt im TV-Modus alle 18 Sekunden die Stadt, mit Vorrang für die Jahreswechsel. Freie Ansicht lässt die Kamera an der gewählten Stelle. Der 26-Minuten-Zeitraffer ist unabhängig von der Kamera.

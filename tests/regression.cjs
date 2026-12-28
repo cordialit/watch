@@ -56,7 +56,26 @@ for (const [instant,count] of [
   assert.equal(newYearCache.count,count,instant);
 }
 assert.equal(newYearCache.targetYear,2028);
-$("#follow").checked=true;
+assert.equal(camera.value,"year");
+resetShow();tvMode=true;
+lastTour=-19000;
+updateClocks();
+assert.equal(flight,null);
+camera.value="tour";camera.emit("change");
+assert.ok(flight);
+const firstCity=stationCity;
+lastTour=performance.now()-18010;
+updateClocks();
+assert.notEqual(firstCity,stationCity);
+camera.value="free";camera.emit("change");
+const view=[rotationLon,rotationLat,zoom];
+setTime(new Date("2026-12-31T23:00:01Z"));
+assert.equal(flight,null);
+assert.deepEqual([rotationLon,rotationLat,zoom],view);
+assert.ok($("#greeting").textContent.includes("Frohes"));
+camera.value="year";camera.emit("change");
+assert.equal(flight.city.city,"Berlin");
+tvMode=false;
 $("#duration").value="15";
 setTime(new Date("2026-12-31T10:00:04Z"),60);
 assert.equal(flight.city.city,"Kiritimati");
