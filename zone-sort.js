@@ -16,7 +16,7 @@
     }
   }
 
-  function compareZones(a, b, now = new Date()) {
+  function compareZones(a, b, now = clockDate()) {
     if (sortMode === "time") {
       // Den vollständigen lokalen Kalendertag mitvergleichen:-next day 00:30
       // folgt auf previous day 23:59 und wird nicht fälschlich davor einsortiert.
@@ -36,7 +36,7 @@
 
   renderZoneList = function () {
     const query = normalize($("#zoneSearch").value.trim());
-    const now = new Date();
+    const now = clockDate();
     const filtered = [];
     for(const zone of allZones) {
       const matches = query ? cities.filter(c=>c.zone===zone && normalize(c.city).includes(query)) : [];
@@ -59,7 +59,7 @@
       fragment.append(button);
     }
 
-    lastSortMinute = Math.floor(Date.now() / 60000);
+    lastSortMinute = Math.floor(clockDate().getTime() / 60000);
     list.replaceChildren(fragment);
     $("#zoneCount").textContent = filtered.length;
     $("#emptyState").hidden = filtered.length !== 0;
@@ -70,7 +70,7 @@
 
   function reorderByCurrentTime() {
     if (sortMode !== "time") return;
-    const now = new Date();
+    const now = clockDate();
     const minute = Math.floor(now.getTime() / 60000);
     if (minute === lastSortMinute) return;
     if (list.contains(document.activeElement)) return;

@@ -38,3 +38,7 @@ D3 und Natural Earth werden über jsDelivr geladen. Ohne diese Dienste bleiben g
 ## Regressionstests
 
 Im Stammverzeichnis mit Node.js 24 `node tests/regression.cjs` ausführen. Die Tests simulieren DOM, Netzwerk und Uhr. Rendering, Gesten und Live-Wetter erfordern zusätzlich einen Browser.
+
+## Silvesterstudio · 2026.12.28-12
+
+Neujahr → Generalprobe öffnet den Simulator. Alle Eingaben sind UTC. Sprungmarken starten 15 Sekunden vor dem Jahreswechsel der Stadt. Während der Simulation zeigt die Leiste die Testzeit. Live beendet sie. Die Weltreise dauert bei 60× rund 26 Minuten. Wetter bleibt im Test ausgeblendet. TV-Modus nutzt nach Möglichkeit Vollbild und eine Bildschirmsperre gegen Standby. Über Regie lässt sich die Simulation dort ebenfalls öffnen.

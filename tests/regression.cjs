@@ -56,6 +56,18 @@ for (const [instant,count] of [
   assert.equal(newYearCache.count,count,instant);
 }
 assert.equal(newYearCache.targetYear,2028);
+$("#follow").checked=true;
+$("#duration").value="15";
+setTime(new Date("2026-12-31T22:59:54Z"));
+assert.equal($("#greeting").textContent,"6");
+$("#freeze").emit("click");
+assert.equal(simulation.rate,0);
+simulation.base=Date.parse("2026-12-31T23:00:00Z");
+updateClocks();
+assert.ok($("#greeting").textContent.includes("Frohes"));
+assert.ok(fireworks.some(b=>b.lon===cityNamed("Nieder-Olm").lon));
+setTime(null);
+assert.equal(simulation,null);
 assert.equal(offsetMinutes(new Date("2027-07-01"),"Europe/Berlin"),120);
 assert.equal(offsetMinutes(new Date("2027-01-01"),"Europe/Berlin"),60);
 console.log("OK",cities.length,"cities",allZones.length,"zones");

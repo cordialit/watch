@@ -93,12 +93,12 @@ function initRotation() {
   }
 
   function alignRealtime() {
-    rotationLon = normalizeLon(realtimeBaseLon(new Date()) + realtimeOffset);
+    rotationLon = normalizeLon(realtimeBaseLon(clockDate()) + realtimeOffset);
   }
 
   function syncRealtimeOffset() {
     if (mode === "realtime") {
-      realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(new Date()));
+      realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(clockDate()));
     }
   }
 
@@ -133,7 +133,7 @@ function initRotation() {
     }
 
     // Fallback für eine neue oder besondere Zone ohne Eintrag in zone.tab.
-    rotationLon = normalizeLon(-offsetMinutes(new Date(), selectedZone) / 4);
+    rotationLon = normalizeLon(-offsetMinutes(clockDate(), selectedZone) / 4);
     rotationLat = 20;
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
@@ -143,7 +143,7 @@ function initRotation() {
 
   function alignReferenceCity() {
     const city = activeReferenceCity();
-    const now = new Date();
+    const now = clockDate();
 
     if (city) {
       selectZone(city.zone, false, city);
@@ -173,7 +173,7 @@ function initRotation() {
     // Ein manueller Moduswechsel darf die sichtbare Position nicht verändern.
     // Der aktuelle Winkel wird daher als Versatz zur Echtzeitbasis übernommen.
     if (persist && changed && next === "realtime") {
-      realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(new Date()));
+      realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(clockDate()));
     }
 
     mode = next;
@@ -193,7 +193,7 @@ function initRotation() {
         const city = activeReferenceCity();
         if (city) {
           rotationLat = Math.max(-85, Math.min(85, city.lat));
-          realtimeOffset = normalizeLon(-city.lon - realtimeBaseLon(new Date()));
+          realtimeOffset = normalizeLon(-city.lon - realtimeBaseLon(clockDate()));
         } else {
           realtimeOffset = 0;
         }
@@ -249,10 +249,13 @@ function initRotation() {
   });
 
   animate = function (now) {
-    const delta = Math.min(now - lastFrame, 50);
+    if(document.hidden||now-lastFrame<(simulation?.rate===0?90:30)){requestAnimationFrame(animate);return;}
+    const delta = Math.min(now - lastFrame, 80);
     lastFrame = now;
-    const date = new Date();
-    if (mode === "realtime") {
+    const date = clockDate();
+    if (moveCamera(now) || (newYearMode && $("#follow").checked && (tvMode || lastStop))) {
+      // The director owns the view during a scheduled stop.
+    } else if (mode === "realtime") {
       if (!pointers.size) alignRealtime();
     } else if (mode === "automatic" && autoRotate && !pointers.size) {
       rotationLon += delta * .0018;

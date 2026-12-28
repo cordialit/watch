@@ -22,7 +22,7 @@
   // In der Liste ist neben der Uhrzeit auch sichtbar, ob der lokale
   // Kalendertag bereits weiter oder noch zurück liegt.
   updateZoneListTimes = function () {
-    const now = new Date();
+    const now = clockDate();
     for (const item of $("#zoneList").children) {
       const zone = item.dataset.zone;
       const difference = dayDifference(now, zone);
@@ -51,7 +51,7 @@
   };
 
   updateNewYear = function () {
-    const now = new Date();
+    const now = clockDate();
     const nowSeconds = Math.floor(now.getTime() / 1000) * 1000;
     const {targetYear, target} = newYearTarget(now);
     const remaining = target - now.getTime();
@@ -92,19 +92,20 @@
     if (!reducedMotion && previousNewYearZones) {
       for (const city of cities) {
         if (!previousNewYearZones[city.zone] && zones[city.zone]) {
-          launchFirework(city.lon, city.lat, now.getTime(), 15000);
+          launchFirework(city.lon, city.lat, effectTime(), Number($("#duration").value||15)*1000);
         }
       }
     }
     previousNewYearZones = zones;
 
     if (newYearMode && !reducedMotion && boundaryLon !== null && now.getTime() - lastBoundaryFirework >= 25000) {
-      launchFirework(boundaryLon, -48 + Math.random() * 96, now.getTime());
+      launchFirework(boundaryLon, -48 + Math.random() * 96, effectTime());
       lastBoundaryFirework = now.getTime();
     }
 
     newYearCache = {targetYear, target, zones, count, boundaryLon};
 
+    direct(now,targetYear);
     const days = Math.floor(Math.max(0, remaining) / 86400000);
     const hrs = Math.floor(Math.max(0, remaining) / 3600000) % 24;
     const mins = Math.floor(Math.max(0, remaining) / 60000) % 60;
