@@ -18,9 +18,8 @@
 
   function compareZones(a, b, now = new Date()) {
     if (sortMode === "time") {
-      // localTimestamp vergleicht die lokalen Kalenderfelder einschließlich
-      // Datum. So folgt nächster Tag 00:30 auf vorheriger Tag 23:59, statt
-      -      // fälschlich vor allen Uhrzeiten des vorherigen Tages einsortiert zu werden.
+      // Den vollständigen lokalen Kalendertag mitvergleichen:-next day 00:30
+      // folgt auf previous day 23:59 und wird nicht fälschlich davor einsortiert.
       const localA = localTimestamp(numericParts(now, a));
       const localB = localTimestamp(numericParts(now, b));
       if (localA !== localB) return localA - localB;
@@ -29,8 +28,6 @@
       || a.localeCompare(b, "de");
   }
 
-  // Die vorhandene Suche, Auswahl und Zeitanzeige bleiben unverändert. Nur die
-  // Reihenfolge der gefilterten Zeitzonen wird vor dem Erstellen der Liste geändert.
   renderZoneList = function () {
     const query = normalize($("#zoneSearch").value);
     const filtered = allZones
@@ -64,9 +61,6 @@
     const now = new Date();
     const minute = Math.floor(now.getTime() / 60000);
     if (minute === lastSortMinute) return;
-
-    // Während der Tastatur- oder Touch-Bedienung nicht mitten in der Geste
-    // umsortieren. Nach Verlassen der Liste erfolgt die Aktualisierung automatisch.
     if (list.contains(document.activeElement)) return;
     lastSortMinute = minute;
     const items = [...list.children].sort((a, b) => compareZones(a.dataset.zone, b.dataset.zone, now));
