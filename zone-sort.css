@@ -1,0 +1,2 @@
+.list-sort{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-7px 4px 14px;color:var(--muted);font-size:10px}.list-sort select{max-width:160px;padding:6px 25px 6px 8px;border:1px solid var(--line);border-radius:6px;outline:0;background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer}.list-sort select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.list-sort option{background:var(--panel);color:var(--text)}
+@media(max-width:700px){.list-sort{margin-top:-5px}.list-sort select{max-width:180px;min-height:34px}}
