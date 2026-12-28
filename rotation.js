@@ -35,6 +35,33 @@
     }
   }
 
+  function alignLocalZone() {
+    const now = new Date();
+    const localCity = cities.find(city => city.zone === localZone) || null;
+
+    // Browser liefern eine IANA-Zeitzone, aber keinen verlässlichen Ländernamen.
+    // Deshalb verwenden wir die Referenzstadt dieser Zone einschließlich Land.
+    selectZone(localZone, Boolean(localCity), localCity);
+
+    // Für Zonen ohne Referenzstadt dient der aktuelle UTC-Offset als
+    // Längengrad-Fallback; es ist keine zusätzliche Standortfreigabe nötig.
+    if (!localCity) {
+      rotationLon = normalizeLon(-offsetMinutes(now, localZone) / 4);
+      rotationLat = 20;
+      panX = panY = 0;
+      setZoom(Math.max(zoom, FOCUS_ZOOM));
+      setAutoRotate(false);
+    }
+
+    // Die lokale Ausrichtung bleibt als Versatz erhalten, während die
+    // Echtzeitdrehung weiterläuft.
+    syncRealtimeOffset();
+    const place = localCity
+      ? `${localCity.city}, ${localCity.country}`
+      : localZone.replaceAll("_", " ");
+    showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${place}`);
+  }
+
   function applyMode(next, persist = true) {
     if (!MODES.has(next)) next = "automatic";
     const changed = mode !== next;
@@ -72,9 +99,7 @@
   modeSelect.addEventListener("change", () => applyMode(modeSelect.value));
   nowButton.addEventListener("click", () => {
     if (mode !== "realtime") return;
-    realtimeOffset = 0;
-    alignRealtime();
-    showToast("Ansicht an die aktuelle UTC-Zeit angepasst");
+    alignLocalZone();
   });
 
   // Nach einer Stadtauswahl wird deren Winkel im Echtzeitmodus als Versatz
