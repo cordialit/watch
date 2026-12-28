@@ -110,24 +110,35 @@
     syncRealtimeOffset();
   }
 
-  function focusCity(city) {
-    rotationLon = normalizeLon(-city.lon);
-    rotationLat = Math.max(-85, Math.min(85, city.lat));
+  function focusPoint(lat, lon) {
+    rotationLon = normalizeLon(-lon);
+    rotationLat = Math.max(-85, Math.min(85, lat));
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
     refreshGlobeCenter();
   }
 
+  function focusCity(city) {
+    focusPoint(city.lat, city.lon);
+  }
+
   function focusZoneWithoutCity() {
-    // Die Ortsliste enthält wesentlich mehr IANA-Zeit zonen als cityData
-    // Referenzstädte. Auch diese Einträge müssen sicht bars reagieren.
-    // Ohne Koordinaten ist nur der mittlere Längengrad der Zeitzone bekannt.
+    // zone.tab enthält einen repräsentativen Ort für praktisch jede IANA-Zone.
+    // Das ist genauer als eine nur aus dem UTC-Offset abgeleitete Position.
+    const point = typeof zoneCoordinates !== "undefined" ? zoneCoordinates[selectedZone] : null;
+    if (point) {
+      focusPoint(point.lat, point.lon);
+      showToast(`${selectedZone.replaceAll("_", " ")}: repräsentativer IANA-Ort, keine eigene Referenzstadt hinterlegt.`);
+      return;
+    }
+
+    // Fallback für eine neue oder besondere Zone ohne Eintrag in zone.tab.
     rotationLon = normalizeLon(-offsetMinutes(new Date(), selectedZone) / 4);
     rotationLat = 20;
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
     refreshGlobeCenter();
-    showToast(`${selectedZone.replaceAll("_", " ")}: ungefähre Zeitzonenmitte, keine Referenzstadt hinterlegt.`);
+    showToast(`${selectedZone.replaceAll("_", " ")}: ungefähre Zeitzonenposition, keine Koordinaten hinterlegt.`);
   }
 
   function alignReferenceCity() {
@@ -141,14 +152,17 @@
       return;
     }
 
-    // Für Zonen ohne Referenzstadt dient der aktuelle UTC-Offset als
-    // Längengrad-Fallback; es ist keine zusätzliche Standortfreigabe nötig.
     selectZone(localZone, false, null);
-    rotationLon = normalizeLon(-offsetMinutes(now, localZone) / 4);
-    rotationLat = 20;
-    panX = panY = 0;
-    setZoom(Math.max(zoom, FOCUS_ZOOM));
-    refreshGlobeCenter();
+    const point = typeof zoneCoordinates !== "undefined" ? zoneCoordinates[localZone] : null;
+    if (point) {
+      focusPoint(point.lat, point.lon);
+    } else {
+      rotationLon = normalizeLon(-offsetMinutes(now, localZone) / 4);
+      rotationLat = 20;
+      panX = panY = 0;
+      setZoom(Math.max(zoom, FOCUS_ZOOM));
+      refreshGlobeCenter();
+    }
     showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${localZone.replaceAll("_", " ")}`);
   }
 
@@ -156,7 +170,7 @@
     if (!MODES.has(next)) next = "automatic";
     const changed = mode !== next;
 
-    // Ein manueller Moduswechsel darf die sicht bare Position nicht verändern.
+    // Ein manueller Moduswechsel darf die sichtbare Position nicht verändern.
     // Der aktuelle Winkel wird daher als Versatz zur Echtzeitbasis übernommen.
     if (persist && changed && next === "realtime") {
       realtimeOffset = normalizeLon(rotationLon - realtimeBaseLon(new Date()));
