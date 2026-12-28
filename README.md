@@ -46,3 +46,7 @@ Neujahr → Generalprobe öffnet den Simulator. Alle Eingaben sind UTC. Sprungma
 ## Kameramodus · 2026.12.28-16
 
 Unter Neujahr → Generalprobe oder TV-Modus → Regie wird die Wahl sofort lokal gespeichert. Silvester folgt ausschließlich den Jahreswechseln. Weltreise wechselt im TV-Modus alle 18 Sekunden die Stadt, mit Vorrang für die Jahreswechsel. Freie Ansicht lässt die Kamera an der gewählten Stelle. Der 26-Minuten-Zeitraffer ist unabhängig von der Kamera.
+
+### Globus · 2026.12.28-17
+
+Die Beleuchtung ist eine stilisierte Darstellung, kein Satellitenbild. Der Goldschimmer bleibt während der Neujahrsansicht bis zum Wechsel des Zieljahres sichtbar. Das Raster in terrain.js kombiniert [Natural Earth](https://www.naturalearthdata.com/) Land 1:50m und Zeitzonen 1:10m in 0,5°-Zellen. Wo sich mehrere Ortszeiten ein Kartenfeature teilen, wird der nächstgelegene IANA-Referenzort dieses Features verwendet. Bei kleinen Inseln, regionalen Zeitänderungen und Grenzverläufen sind Abweichungen möglich. Für die Zähler und Stadtmarkierungen gelten weiterhin die jeweiligen Browser-Zeitzonen.

@@ -7,7 +7,7 @@ class E{
  constructor(){this.value='';this.children=[];this.style={};this.dataset={};this.events={};this.classList={toggle(){},add(){},remove(){}}}
  addEventListener(k,f){(this.events[k]??=[]).push(f)} emit(k,e={}){e.stopImmediatePropagation=()=>e.stop=true;for(let f of this.events[k]||[]){f(e);if(e.stop)break}}
  querySelector(k){return this[k]??=new E}
- getContext(){return new Proxy({},{get:()=>()=>({})})} getBoundingClientRect(){return {width:900,height:650}}
+ getContext(){return new Proxy({},{get:(_,key)=>key==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>({})})} getBoundingClientRect(){return {width:900,height:650}}
  append(...x){for(let a of x){let i=this.children.indexOf(a);if(i>=0)this.children.splice(i,1);this.children.push(a)}}appendChild(x){this.append(x)}replaceChildren(x){this.children=x?.children||[]}setAttribute(){}removeAttribute(){}focus(){document.activeElement=this}blur(){document.activeElement=document}contains(){return false}
 }
 global.document=new E;Object.assign(document,{scripts:[],head:new E,createElement:()=>new E,createDocumentFragment:()=>new E})
@@ -110,5 +110,24 @@ for(let m=0;m<=1560;m+=15){
 assert.equal(prior,allZones.length);
 assert.equal(offsetMinutes(new Date("2027-07-01"),"Europe/Berlin"),120);
 assert.equal(offsetMinutes(new Date("2027-01-01"),"Europe/Berlin"),60);
+const midnight=arrivals(2027);
+for(const [lon,lat,hours] of [[13.4,52.52,1],[-.13,51.51,0],[139.7,35.6,9],[-74.01,40.71,-5],[8.2,49.91,1],[151.2,-33.87,11]]){
+  assert.equal(midnight[surfaceAt(lon,lat)],Date.UTC(2027,0,1)-hours*3600000,lon+" "+lat);
+}
+assert.equal(surfaceAt(-30,0),0);
+rotationLat=52.52;rotationLon=-13.4;
+setTime(new Date("2026-12-31T23:00:02Z"));
+lightGlobe(clockDate());
+const middle=(size/2)*size+size/2;
+assert.equal(midnight[face[middle]],Date.UTC(2026,11,31,23));
+const lit=pixels.data[middle*4];
+rotationLon=.13;rotationLat=51.51;
+lightGlobe(clockDate());
+assert.equal(midnight[face[middle]],Date.UTC(2027,0,1));
+assert.ok(pixels.data[middle*4]<lit);
+rotationLat=52.52;rotationLon=-13.4;
+newYearMode=false;
+lightGlobe(clockDate());
+assert.ok(pixels.data[middle*4]<lit);
 console.log("OK",cities.length,"cities",allZones.length,"zones");
 `)
