@@ -58,8 +58,8 @@ function drawNewYearBoundary(date){
         drawing=true;
       }else drawing=false;
     }
-    const scale=Math.min(1.6,Math.max(.7,radius/300));
-    for(const [w,color] of [[48,"#ff941009"],[31,"#ff94100d"],[18,"#ffae2316"],[9,"#ffc4432b"],[4,"#ffca5355"],[1.4,"#ffeabac9"]]){
+    const scale=Math.min(1.1,Math.max(.8,radius/300));
+    for(const [w,color] of [[4,"#ffca531c"],[1.25,"#ffe3a3ba"]]){
       ctx.lineWidth=w*scale;
       ctx.strokeStyle=color;
       ctx.stroke();
