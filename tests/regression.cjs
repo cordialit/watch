@@ -129,5 +129,11 @@ rotationLat=52.52;rotationLon=-13.4;
 newYearMode=false;
 lightGlobe(clockDate());
 assert.ok(pixels.data[middle*4]<lit);
+newYearMode=true;d3LandReady=true;
+lightGlobe(clockDate());
+assert.ok(goldPixels.data[middle*4+3]>0);
+rotationLon=.13;rotationLat=51.51;
+lightGlobe(clockDate());
+assert.equal(goldPixels.data[middle*4+3],0);
 console.log("OK",cities.length,"cities",allZones.length,"zones");
 `)

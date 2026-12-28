@@ -30,13 +30,17 @@ const size=336;
 const shade=document.createElement("canvas");
 shade.width=shade.height=size;
 const brush=shade.getContext("2d"), pixels=brush.createImageData(size,size);
+const tint=document.createElement("canvas");
+tint.width=tint.height=size;
+const goldBrush=tint.getContext("2d"), goldPixels=goldBrush.createImageData(size,size);
 const face=new Uint16Array(size*size);
 let lastView="",lastPaint="";
 function lightGlobe(date){
   const year=newYearMode&&newYearCache?.targetYear;
   const times=year?arrivals(year):null;
   const view=[rotationLon,rotationLat].join("/");
-  const key=[view,year,Math.floor(+date/60000)].join("/");
+  const clipLand=d3LandReady&&land.length>0;
+  const key=[clipLand,view,year,Math.floor(+date/60000)].join("/");
   const pos=solarPosition(date),sun=projectVector(pos.lon,pos.lat);
   if(lastPaint!==key){
     const phi=rotationLat*RAD,c=Math.cos(phi),s=Math.sin(phi);
@@ -54,7 +58,7 @@ function lightGlobe(date){
         const twilight=4*day*(1-day);
         const rim=(1-z)**3;
         const night=.79*(1-day*day*(3-2*day));
-        const gold=times&&times[face[n]]<=date.getTime() ? .34 : 0;
+        const gold=!clipLand&&times&&times[face[n]]<=date.getTime() ? .34 : 0;
         const sky=.42*rim+.14*twilight;
         const base=night*(1-gold)*(1-sky),warm=gold*(1-sky);
         const alpha=base+warm+sky;
@@ -67,10 +71,28 @@ function lightGlobe(date){
       }
     }
     brush.putImageData(pixels,0,0);
+    if(times&&clipLand){
+      // Extend the colour beyond shoreline pixels. The existing map path
+      // trims the result to the original vector coastline at every zoom.
+      const layer=goldPixels.data;
+      for(let n=0;n<face.length;n++){
+        const id=face[n]||face[n-1]||face[n+1]||face[n-size]||face[n+size]||
+          face[n-size-1]||face[n-size+1]||face[n+size-1]||face[n+size+1];
+        const i=4*n;
+        layer[i]=255;layer[i+1]=188;layer[i+2]=72;
+        layer[i+3]=id&&times[id]<=date.getTime()?78:0;
+      }
+      goldBrush.putImageData(goldPixels,0,0);
+    }
     if(remap)lastView=view;
     lastPaint=key;
   }
   ctx.drawImage(shade,centerX-radius,centerY-radius,2*radius,2*radius);
+  if(times&&clipLand){
+    ctx.save();ctx.clip();
+    ctx.drawImage(tint,centerX-radius,centerY-radius,2*radius,2*radius);
+    ctx.restore();
+  }
   paintLights(sun);
 }
 let clusters;
