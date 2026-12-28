@@ -49,3 +49,13 @@
   .new-year-card{width:205px;left:14px}
   .stage .selection-card{width:215px;right:14px}
 }
+
+#waveInfo{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;background:linear-gradient(115deg,#161f27f5,#0b1823ee);border:1px solid #f8ce7159;border-radius:12px;padding:10px 16px;box-shadow:0 6px 26px #0005;max-width:90%;width:max-content;color:#fff4d4}
+#waveOffset{display:block;color:#ffda80;font:600 12px/1.5 var(--mono);letter-spacing:.07em}
+#wavePlaces{display:block;font:500 14px/1.6 system-ui}
+body:not(.cinema) #globeWrap:has(#waveInfo:not([hidden])) .globe-hint{display:none}
+@media(min-width:1001px){body:not(.cinema) #waveInfo{max-width:calc(100% - 560px);bottom:6%}}
+@media(min-width:1001px) and (max-width:1320px){body:not(.cinema) #waveInfo{max-width:calc(100% - 460px)}}
+.cinema #waveInfo{bottom:13%;max-width:46%}
+.cinema #wavePlaces{font-size:clamp(15px,1.3vw,26px)}
+@media(max-width:780px){.cinema #waveInfo{bottom:33%;max-width:92%}#waveInfo{bottom:3%;padding:6px 10px}#wavePlaces{font-size:12px}}

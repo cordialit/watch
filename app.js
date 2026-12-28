@@ -37,12 +37,72 @@ function clippedPolygon(points){const vectors=points.map(([lon,lat])=>projectVec
 function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(64,183,242,.5)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#173b49");ocean.addColorStop(.58,"#0d2837");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();if(d3LandReady&&land.length){if(!d3LandProjection)d3LandProjection=d3.geoOrthographic().clipAngle(90).precision(.3);d3LandProjection.rotate([rotationLon,-rotationLat]).scale(radius).translate([centerX,centerY]);if(!d3LandPath)d3LandPath=d3.geoPath(d3LandProjection,ctx);ctx.beginPath();d3LandPath({type:"MultiPolygon",coordinates:land.map(ring=>[ring])});ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}else{for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}}drawNight(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,184,190,.28)";ctx.stroke();drawCities();if(!simulation)drawWeatherIcons();drawFireworks(effectTime());}
 function drawNight(date){const position=solarPosition(date),sun=projectVector(position.lon,position.lat),size=144,data=nightImage.data;for(let py=0;py<size;py++){const y=1-(py+.5)/size*2;for(let px=0;px<size;px++){const x=(px+.5)/size*2-1,i=(py*size+px)*4,q=x*x+y*y;if(q>1){data[i+3]=0;continue;}const z=Math.sqrt(1-q),light=x*sun.x+y*sun.y+z*sun.z;data[i]=2;data[i+1]=8;data[i+2]=18;data[i+3]=Math.min(185,Math.max(0,95-650*light));}}nightCtx.putImageData(nightImage,0,0);ctx.drawImage(nightCanvas,centerX-radius,centerY-radius,radius*2,radius*2);}
 function drawGraticule(){ctx.strokeStyle="rgba(136,175,181,.12)";ctx.lineWidth=.55;for(let lon=-180;lon<180;lon+=30){ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let drawing=false;for(let lon=-180;lon<=180;lon+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}}
-function drawNewYearBoundary(date){if(!newYearCache||newYearCache.boundaryLon===null)return;const lon=newYearCache.boundaryLon;ctx.save();ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=2){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.strokeStyle=NEW_YEAR_COLOR;ctx.lineWidth=2.2;ctx.setLineDash([7,5]);ctx.lineDashOffset=reducedMotion?0:-(date.getTime()/180)%24;ctx.shadowColor=NEW_YEAR_COLOR;ctx.shadowBlur=10;ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;const p=project(lon,0);if(p.visible){ctx.font="600 9px system-ui";ctx.fillStyle="rgba(7,17,27,.88)";ctx.fillRect(p.x+7,p.y-17,62,16);ctx.fillStyle=NEW_YEAR_COLOR;ctx.fillText(`1. JAN ${newYearCache.targetYear}`,p.x+11,p.y-6);}ctx.restore();}
+// Schematic solar meridian. The lights below use individual civil time zones.
+const wavePoints = [
+  ...cities,
+  ...allZones.filter(z=>z!=="UTC" && zoneCoordinates[z] && !cities.some(c=>c.zone===z))
+    .map(zone=>({zone,...zoneCoordinates[zone]})),
+  {zone:"Etc/GMT+12",lon:-176.48,lat:.19}
+];
+function drawNewYearBoundary(date){
+  if(!newYearCache)return;
+  const {boundaryLon,active,zones}=newYearCache;
+  const pulse=reducedMotion ? .36:(effectTime()%2400)/2400;
+  ctx.save();
+  ctx.globalCompositeOperation="lighter";
+  if(boundaryLon!==null){
+    ctx.beginPath();
+    let drawing=false;
+    for(let lat=-90;lat<=90;lat++){
+      const p=project(boundaryLon,lat);
+      if(p.visible){
+        drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);
+        drawing=true;
+      }else drawing=false;
+    }
+    const scale=Math.min(1.6,Math.max(.7,radius/300));
+    for(const [w,color] of [[48,"#ff941009"],[31,"#ff94100d"],[18,"#ffae2316"],[9,"#ffc4432b"],[4,"#ffca5355"],[1.4,"#ffeabac9"]]){
+      ctx.lineWidth=w*scale;
+      ctx.strokeStyle=color;
+      ctx.stroke();
+    }
+    if(!reducedMotion){
+      ctx.setLineDash([2,34]);
+      ctx.lineDashOffset=-pulse*72;
+      ctx.strokeStyle="#fffbe4";
+      ctx.lineWidth=2.7;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  for(const point of wavePoints){
+    if(!zones[point.zone])continue;
+    const p=project(point.lon,point.lat);
+    if(!p.visible)continue;
+    const hot=active.has(point.zone);
+    const size=hot?(point.city?26:14):point.city?7:3;
+    if(hot||point.city){
+      const light=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
+      light.addColorStop(0,hot?"#ffb631ad":"#ffba414a");
+      light.addColorStop(1,"#ff9b1600");
+      ctx.fillStyle=light;
+      ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
+    }
+    if(hot&&point.city){
+      ctx.lineWidth=1.5;
+      ctx.strokeStyle="rgba(255,215,119,"+(.83*(1-pulse))+")";
+      ctx.beginPath();ctx.arc(p.x,p.y,6+pulse*19,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle=hot?"#fff0af":"#ffce7466";
+    ctx.beginPath();ctx.arc(p.x,p.y,hot?2.3:1,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
 function drawCities(){
 const boxes=[];
 ctx.textBaseline="middle";
 const ordered=[...cities].sort((a,b)=>Number(b===selectedCity||b===hoveredCity)-Number(a===selectedCity||a===hoveredCity));
-for(const city of ordered){const p=project(city.lon,city.lat);if(!p.visible)continue;const selected=selectedCity===city||(!selectedCity&&city.zone===selectedZone&&city.major),hovered=hoveredCity===city,major=city.major||selected||hovered,celebrated=newYearMode&&newYearCache?.zones[city.zone];if(selected){ctx.beginPath();ctx.arc(p.x,p.y,8+Math.sin(performance.now()/350)*1.2,0,Math.PI*2);ctx.strokeStyle="rgba(213,247,106,.4)";ctx.stroke();}ctx.beginPath();ctx.arc(p.x,p.y,major?3:1.8,0,Math.PI*2);ctx.fillStyle=selected||hovered?"#e5ff8f":celebrated?NEW_YEAR_COLOR:newYearMode?"#71838a":city.major?"#d5f76a":"#a5bab7";ctx.fill();if(major||zoom>2.5||city.city==="Nieder-Olm"&&newYearMode){ctx.font=`${selected?600:500} ${selected?11:10}px system-ui`;const w=ctx.measureText(city.city).width,x=p.x+8,y=p.y-9;if(boxes.some(b=>Math.abs(y-b.y)<17&&x<b.end&&x+w+7>b.x))continue;boxes.push({x,y,end:x+w+7});ctx.fillStyle="rgba(7,17,27,.76)";ctx.fillRect(x-3,y-8,w+6,16);ctx.fillStyle=celebrated?NEW_YEAR_COLOR:selected?"#e5ff8f":"#d5e1df";ctx.fillText(city.city,x,y);}}}
+for(const city of ordered){const p=project(city.lon,city.lat);if(!p.visible)continue;const selected=selectedCity===city||(!selectedCity&&city.zone===selectedZone&&city.major),hovered=hoveredCity===city,major=city.major||selected||hovered||(newYearMode&&newYearCache?.active.has(city.zone)),celebrated=newYearMode&&newYearCache?.zones[city.zone];if(selected){ctx.beginPath();ctx.arc(p.x,p.y,8+Math.sin(performance.now()/350)*1.2,0,Math.PI*2);ctx.strokeStyle="rgba(213,247,106,.4)";ctx.stroke();}ctx.beginPath();ctx.arc(p.x,p.y,major?3:1.8,0,Math.PI*2);ctx.fillStyle=selected||hovered?"#e5ff8f":celebrated?NEW_YEAR_COLOR:newYearMode?"#71838a":city.major?"#d5f76a":"#a5bab7";ctx.fill();if(major||zoom>2.5||city.city==="Nieder-Olm"&&newYearMode){ctx.font=`${selected?600:500} ${selected?11:10}px system-ui`;const w=ctx.measureText(city.city).width,x=p.x+8,y=p.y-9;if(boxes.some(b=>Math.abs(y-b.y)<17&&x<b.end&&x+w+7>b.x))continue;boxes.push({x,y,end:x+w+7});ctx.fillStyle="rgba(7,17,27,.76)";ctx.fillRect(x-3,y-8,w+6,16);ctx.fillStyle=celebrated?NEW_YEAR_COLOR:selected?"#e5ff8f":"#d5e1df";ctx.fillText(city.city,x,y);}}}
 const WEATHER_ICONS_VISIBLE_ZOOM=2.2,WEATHER_BATCH_TTL=10*60*1000;
 const weatherIconCache=new Map();
 let weatherBatchTime=0,weatherBatchPending=false,weatherBatchRetryAfter=0;
@@ -202,7 +262,7 @@ canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!=
 canvas.addEventListener("pointermove",e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinchStart&&pointers.size>=2){const[a,b]=[...pointers.values()],r=canvas.getBoundingClientRect(),distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),current={x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top},next=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,pinchStart.zoom*distance/pinchStart.distance)),base=viewBase(),ratio=next/pinchStart.zoom;panX=current.x-base.x-(pinchStart.center.x-base.x-pinchStart.panX)*ratio;panY=current.y-base.y-(pinchStart.center.y-base.y-pinchStart.panY)*ratio;zoom=next;updateRadius();dragged=true;return;}if(pointerStart&&e.pointerId===pointerStart.id){const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;if(Math.hypot(dx,dy)>4)dragged=true;if(dragged){rotationLon=pointerStart.lon+dx/Math.max(radius,1)/RAD;rotationLat=Math.max(-85,Math.min(85,pointerStart.lat+dy/Math.max(radius,1)/RAD));if(zoom>1){panX=pointerStart.panX+dx;panY=pointerStart.panY+dy;updateRadius();}hoveredCity=null;}return;}hoveredCity=nearestCity(e);canvas.style.cursor=hoveredCity?"pointer":zoom>1?"move":"grab";if(hoveredCity){const r=wrap.getBoundingClientRect();tooltip.innerHTML="";const strong=document.createElement("strong"),span=document.createElement("span");strong.textContent=`${hoveredCity.city} · ${hoveredCity.country}`;span.textContent=timeFor(clockDate(),hoveredCity.zone);tooltip.append(strong,span);tooltip.style.left=`${e.clientX-r.left}px`;tooltip.style.top=`${e.clientY-r.top}px`;tooltip.hidden=false;}else tooltip.hidden=true;});
 function endPointer(e,allowClick){pointers.delete(e.pointerId);if(pinchUsed){if(pointers.size<2)pinchStart=null;}else if(pointerStart&&e.pointerId===pointerStart.id){if(allowClick&&!dragged){const city=nearestCity(e);if(city)selectZone(city.zone,true,city);}pointerStart=null;dragged=false;}if(!pointers.size){pointerStart=pinchStart=null;pinchUsed=dragged=false;canvas.classList.remove("dragging");}if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}
 canvas.addEventListener("pointerup",e=>endPointer(e,true));canvas.addEventListener("pointercancel",e=>endPointer(e,false));canvas.addEventListener("pointerleave",()=>{if(!pointers.size){hoveredCity=null;tooltip.hidden=true;}});canvas.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?ZOOM_FACTOR:1/ZOOM_FACTOR),canvasPoint(e));},{passive:false});canvas.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","=","-"].includes(e.key))return;e.preventDefault();if(e.key==="ArrowLeft")rotationLon-=8;if(e.key==="ArrowRight")rotationLon+=8;if(e.key==="ArrowUp")rotationLat=Math.min(85,rotationLat+8);if(e.key==="ArrowDown")rotationLat=Math.max(-85,rotationLat-8);if(e.key==="+"||e.key==="=")setZoom(zoom*ZOOM_FACTOR,{x:width/2,y:height/2});if(e.key==="-")setZoom(zoom/ZOOM_FACTOR,{x:width/2,y:height/2});});
-$("#zoneSearch").addEventListener("input",()=>renderZoneList());$("#localButton").addEventListener("click",()=>selectZone(localZone,true));$("#rotationButton").addEventListener("click",()=>setAutoRotate(!autoRotate));$("#zoomIn").addEventListener("click",()=>setZoom(zoom*ZOOM_FACTOR,{x:width/2,y:height/2}));$("#zoomOut").addEventListener("click",()=>setZoom(zoom/ZOOM_FACTOR,{x:width/2,y:height/2}));$("#resetView").addEventListener("click",()=>{rotationLon=10;rotationLat=18;panX=panY=0;setZoom(1);setAutoRotate(!reducedMotion);});$("#copyLink").addEventListener("click",copySelectionLink);$("#newYearButton").addEventListener("click",()=>{newYearMode=!newYearMode;$("#newYearButton").setAttribute("aria-pressed",String(newYearMode));$("#newYearCard").hidden=!newYearMode;$("#newYearLegend").hidden=!newYearMode;if(newYearMode){updateNewYear();setAutoRotate(false);}else{fireworks=[];previousNewYearZones=null;lastBoundaryFirework=0;newYearCache=null;updateZoneListTimes();}});document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#zoneSearch").focus();}if(e.key==="Escape"&&document.activeElement===$("#zoneSearch")){e.stopImmediatePropagation();$("#zoneSearch").value="";renderZoneList();$("#zoneSearch").blur();}});
+$("#zoneSearch").addEventListener("input",()=>renderZoneList());$("#localButton").addEventListener("click",()=>selectZone(localZone,true));$("#rotationButton").addEventListener("click",()=>setAutoRotate(!autoRotate));$("#zoomIn").addEventListener("click",()=>setZoom(zoom*ZOOM_FACTOR,{x:width/2,y:height/2}));$("#zoomOut").addEventListener("click",()=>setZoom(zoom/ZOOM_FACTOR,{x:width/2,y:height/2}));$("#resetView").addEventListener("click",()=>{rotationLon=10;rotationLat=18;panX=panY=0;setZoom(1);setAutoRotate(!reducedMotion);});$("#copyLink").addEventListener("click",copySelectionLink);$("#newYearButton").addEventListener("click",()=>{newYearMode=!newYearMode;if(!newYearMode)$("#waveInfo").hidden=true;$("#newYearButton").setAttribute("aria-pressed",String(newYearMode));$("#newYearCard").hidden=!newYearMode;$("#newYearLegend").hidden=!newYearMode;if(newYearMode){updateNewYear();setAutoRotate(false);}else{fireworks=[];previousNewYearZones=null;lastBoundaryFirework=0;newYearCache=null;updateZoneListTimes();}});document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#zoneSearch").focus();}if(e.key==="Escape"&&document.activeElement===$("#zoneSearch")){e.stopImmediatePropagation();$("#zoneSearch").value="";renderZoneList();$("#zoneSearch").blur();}});
 $("#closeSelection").addEventListener("click",()=>setSelectionVisible(false,true));
 $("#openSelection").addEventListener("click",()=>setSelectionVisible(true,true));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#selectionCard").hidden&&document.activeElement!==$("#zoneSearch"))setSelectionVisible(false,true);});

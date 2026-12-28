@@ -56,6 +56,10 @@
     const {targetYear, target} = newYearTarget(now);
     const remaining = target - now.getTime();
     const zones = {};
+    // Never blend two offset groups at high playback speeds.
+    const windowMs = Math.min(899999, Math.max(45000, (simulation?.resume || 1)*12000));
+    const active = new Set();
+    let latest = -Infinity, minutes = 0;
 
     if (newYearCache && newYearCache.targetYear !== targetYear) {
       previousNewYearZones = null;
@@ -79,6 +83,12 @@
       if (parts.year === targetYear && parts.month === 1 && parts.day === 1) onTargetDay++;
 
       const candidate = target - offset * 60000;
+      if(hasReached && +now-candidate < windowMs && candidate>=latest){
+        if(candidate>latest)active.clear();
+        latest=candidate;
+        minutes=offset;
+        active.add(zone);
+      }
       if (!hasReached && candidate > now.getTime() && candidate < next) {
         next = candidate;
         nextZone = zone;
@@ -103,7 +113,17 @@
       lastBoundaryFirework = now.getTime();
     }
 
-    newYearCache = {targetYear, target, zones, count, boundaryLon};
+    newYearCache = {targetYear, target, zones, count, boundaryLon, active};
+    $("#waveInfo").hidden=!active.size;
+    if(active.size){
+      const offset="UTC"+(minutes<0?"−":"+")+String(Math.floor(Math.abs(minutes)/60)).padStart(2,"0")+":"+String(Math.abs(minutes)%60).padStart(2,"0");
+      const places=cities.filter(c=>active.has(c.zone)).map(c=>c.city);
+      const featured=["Berlin","Nieder-Olm","Paris","Wien","Sydney","Tokio","New York"].filter(n=>places.includes(n));
+      const names=[...new Set([...featured,...places])];
+      if(!names.length)names.push(active.has("Etc/GMT+12")?"Bakerinsel":zoneName([...active][0]));
+      $("#waveOffset").textContent="MITTERNACHT · "+offset;
+      $("#wavePlaces").textContent=names.slice(0,4).join(" · ");
+    }
 
     direct(now,targetYear);
     const days = Math.floor(Math.max(0, remaining) / 86400000);
