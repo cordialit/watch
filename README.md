@@ -50,3 +50,7 @@ Unter Neujahr → Generalprobe oder TV-Modus → Regie wird die Wahl sofort loka
 ### Globus · 2026.12.28-17
 
 Die Beleuchtung ist eine stilisierte Darstellung, kein Satellitenbild. Der Goldschimmer bleibt während der Neujahrsansicht bis zum Wechsel des Zieljahres sichtbar. Das Raster in terrain.js kombiniert [Natural Earth](https://www.naturalearthdata.com/) Land 1:50m und Zeitzonen 1:10m in 0,5°-Zellen. Wo sich mehrere Ortszeiten ein Kartenfeature teilen, wird der nächstgelegene IANA-Referenzort dieses Features verwendet. Bei kleinen Inseln, regionalen Zeitänderungen und Grenzverläufen sind Abweichungen möglich. Für die Zähler und Stadtmarkierungen gelten weiterhin die jeweiligen Browser-Zeitzonen.
+
+### Binnenkonturen · 2026.12.28-20
+
+Die Goldfläche nutzt mit D3 und Path2D Vektorkonturen aus Natural Earth (Zeitzonen 1:10m, Abtastung 1/16 Grad, vereinfacht). In gemeinsamen Kartenregionen dient der nächstgelegene IANA-Referenzort zur Zuordnung. Die Konturen bleiben eine Annäherung. Das frühere Raster dient als Rückfalloption.

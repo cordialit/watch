@@ -135,5 +135,22 @@ assert.ok(goldPixels.data[middle*4+3]>0);
 rotationLon=.13;rotationLat=51.51;
 lightGlobe(clockDate());
 assert.equal(goldPixels.data[middle*4+3],0);
+function coverage(lon,lat){
+  const hits=[];
+  for(const z of borderZones(2027)){
+    let inside=false;
+    for(const ring of z.geometry.coordinates){
+      for(let i=1;i<ring.length;i++){
+        const [x,y]=ring[i-1],[u,v]=ring[i];
+        if((y>lat)!==(v>lat)&&lon<x+(lat-y)*(u-x)/(v-y))inside=!inside;
+      }
+    }
+    if(inside)hits.push(z.start);
+  }
+  return hits;
+}
+for(const [x,y,offset] of [[13.4,52.52,1],[-.13,51.51,0],[8.2,49.91,1],[151.2,-33.87,11],[-8.61,41.15,0],[-6.0,37.39,1],[21,52,1],[24,50,2]]){
+  assert.deepEqual(coverage(x,y),[Date.UTC(2027,0,1)-offset*3600000]);
+}
 console.log("OK",cities.length,"cities",allZones.length,"zones");
 `)

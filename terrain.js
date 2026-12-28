@@ -40,11 +40,12 @@ function lightGlobe(date){
   const times=year?arrivals(year):null;
   const view=[rotationLon,rotationLat].join("/");
   const clipLand=d3LandReady&&land.length>0;
-  const key=[clipLand,view,year,Math.floor(+date/60000)].join("/");
+  const vector=clipLand&&typeof drawGoldBorders==="function"&&typeof Path2D==="function"&&d3LandProjection;
+  const key=[!!vector,clipLand,view,year,Math.floor(+date/60000)].join("/");
   const pos=solarPosition(date),sun=projectVector(pos.lon,pos.lat);
   if(lastPaint!==key){
     const phi=rotationLat*RAD,c=Math.cos(phi),s=Math.sin(phi);
-    const remap=times&&lastView!==view;
+    const remap=times&&!vector&&lastView!==view;
     const data=pixels.data;
     for(let j=0;j<size;j++){
       const y=1-(2*j+1)/size;
@@ -71,7 +72,7 @@ function lightGlobe(date){
       }
     }
     brush.putImageData(pixels,0,0);
-    if(times&&clipLand){
+    if(times&&clipLand&&!vector){
       // Extend the colour beyond shoreline pixels. The existing map path
       // trims the result to the original vector coastline at every zoom.
       const layer=goldPixels.data;
@@ -90,7 +91,8 @@ function lightGlobe(date){
   ctx.drawImage(shade,centerX-radius,centerY-radius,2*radius,2*radius);
   if(times&&clipLand){
     ctx.save();ctx.clip();
-    ctx.drawImage(tint,centerX-radius,centerY-radius,2*radius,2*radius);
+    if(vector)drawGoldBorders(date,year);
+    else ctx.drawImage(tint,centerX-radius,centerY-radius,2*radius,2*radius);
     ctx.restore();
   }
   paintLights(sun);
