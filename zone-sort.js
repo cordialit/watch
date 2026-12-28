@@ -18,11 +18,12 @@
 
   function compareZones(a, b, now = new Date()) {
     if (sortMode === "time") {
-      const pa = numericParts(now, a);
-      const pb = numericParts(now, b);
-      const minutesA = pa.hour * 60 + pa.minute;
-      const minutesB = pb.hour * 60 + pb.minute;
-      if (minutesA !== minutesB) return minutesA - minutesB;
+      // localTimestamp vergleicht die lokalen Kalenderfelder einschließlich
+      // Datum. So folgt nächster Tag 00:30 auf vorheriger Tag 23:59, statt
+      -      // fälschlich vor allen Uhrzeiten des vorherigen Tages einsortiert zu werden.
+      const localA = localTimestamp(numericParts(now, a));
+      const localB = localTimestamp(numericParts(now, b));
+      if (localA !== localB) return localA - localB;
     }
     return zoneName(a).localeCompare(zoneName(b), "de", {sensitivity: "base"})
       || a.localeCompare(b, "de");
@@ -63,11 +64,11 @@
     const now = new Date();
     const minute = Math.floor(now.getTime() / 60000);
     if (minute === lastSortMinute) return;
-    lastSortMinute = minute;
 
     // Während der Tastatur- oder Touch-Bedienung nicht mitten in der Geste
     // umsortieren. Nach Verlassen der Liste erfolgt die Aktualisierung automatisch.
     if (list.contains(document.activeElement)) return;
+    lastSortMinute = minute;
     const items = [...list.children].sort((a, b) => compareZones(a.dataset.zone, b.dataset.zone, now));
     for (const item of items) list.append(item);
   }
