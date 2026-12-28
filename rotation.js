@@ -81,8 +81,7 @@
     }
 
     referenceSelect.replaceChildren(fragment);
-    const active = activeReferenceCity();
-    referenceSelect.value = active ? String(cities.indexOf(active)) : "";
+    referenceSelect.value = referenceCity ? String(cities.indexOf(referenceCity)) : "";
   }
 
   // Die bestehende Projektion zeigt auf -rotationLon. So steht bei 12:00 UTC
@@ -110,6 +109,9 @@
     rotationLat = Math.max(-85, Math.min(85, city.lat));
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
+    // setZoom bricht bei unverändertem Faktor ab. Die Mitte muss trotzdem
+    // neu berechnet werden, damit keine alte Verschiebung bestehen bleibt.
+    updateRadius();
     setAutoRotate(false);
     syncRealtimeOffset();
   }
@@ -132,6 +134,7 @@
     rotationLat = 20;
     panX = panY = 0;
     setZoom(Math.max(zoom, FOCUS_ZOOM));
+    updateRadius();
     setAutoRotate(false);
     syncRealtimeOffset();
     showToast(`Ansicht auf deine Zeitzone ausgerichtet: ${localZone.replaceAll("_", " ")}`);
