@@ -34,7 +34,7 @@ function solarPosition(date){const n=date.getTime()/86400000+2440587.5-2451545,L
 function projectVector(lon,lat){const lambda=(lon+rotationLon)*RAD,phi=lat*RAD,phi0=rotationLat*RAD,c=Math.cos(phi);return{x:c*Math.sin(lambda),y:Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*c*Math.cos(lambda),z:Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*c*Math.cos(lambda)};}
 function project(lon,lat){const v=projectVector(lon,lat);return{x:centerX+radius*v.x,y:centerY-radius*v.y,visible:v.z>=0,z:v.z};}
 function clippedPolygon(points){const vectors=points.map(([lon,lat])=>projectVector(lon,lat)),out=[];for(let i=0;i<vectors.length;i++){const a=vectors[i],b=vectors[(i+1)%vectors.length],ai=a.z>=0,bi=b.z>=0;if(ai)out.push(a);if(ai!==bi){const t=a.z/(a.z-b.z),v={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),z:0},l=Math.hypot(v.x,v.y)||1;v.x/=l;v.y/=l;out.push(v);}}return out;}
-function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(64,183,242,.5)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#173b49");ocean.addColorStop(.58,"#0d2837");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();if(d3LandReady&&land.length){if(!d3LandProjection)d3LandProjection=d3.geoOrthographic().clipAngle(90).precision(.3);d3LandProjection.rotate([rotationLon,-rotationLat]).scale(radius).translate([centerX,centerY]);if(!d3LandPath)d3LandPath=d3.geoPath(d3LandProjection,ctx);ctx.beginPath();d3LandPath({type:"MultiPolygon",coordinates:land.map(ring=>[ring])});ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}else{for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}}drawNight(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,184,190,.28)";ctx.stroke();drawCities();if(!simulation)drawWeatherIcons();drawFireworks(effectTime());}
+function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(64,183,242,.5)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#173b49");ocean.addColorStop(.58,"#0d2837");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();if(d3LandReady&&land.length){if(!d3LandProjection)d3LandProjection=d3.geoOrthographic().clipAngle(90).precision(.3);d3LandProjection.rotate([rotationLon,-rotationLat]).scale(radius).translate([centerX,centerY]);if(!d3LandPath)d3LandPath=d3.geoPath(d3LandProjection,ctx);ctx.beginPath();d3LandPath({type:"MultiPolygon",coordinates:land.map(ring=>[ring])});ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}else{for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}}drawNight(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,184,190,.28)";ctx.stroke();drawFireworks(effectTime());drawCities();if(!simulation)drawWeatherIcons();}
 function drawNight(date){const position=solarPosition(date),sun=projectVector(position.lon,position.lat),size=144,data=nightImage.data;for(let py=0;py<size;py++){const y=1-(py+.5)/size*2;for(let px=0;px<size;px++){const x=(px+.5)/size*2-1,i=(py*size+px)*4,q=x*x+y*y;if(q>1){data[i+3]=0;continue;}const z=Math.sqrt(1-q),light=x*sun.x+y*sun.y+z*sun.z;data[i]=2;data[i+1]=8;data[i+2]=18;data[i+3]=Math.min(185,Math.max(0,95-650*light));}}nightCtx.putImageData(nightImage,0,0);ctx.drawImage(nightCanvas,centerX-radius,centerY-radius,radius*2,radius*2);}
 function drawGraticule(){ctx.strokeStyle="rgba(136,175,181,.12)";ctx.lineWidth=.55;for(let lon=-180;lon<180;lon+=30){ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let drawing=false;for(let lon=-180;lon<=180;lon+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}}
 // Schematic solar meridian. The lights below use individual civil time zones.
@@ -75,15 +75,16 @@ function drawNewYearBoundary(date){
       ctx.setLineDash([]);
     }
   }
+  ctx.globalCompositeOperation="source-over";
   for(const point of wavePoints){
     if(!zones[point.zone])continue;
     const p=project(point.lon,point.lat);
     if(!p.visible)continue;
     const hot=active.has(point.zone);
-    const size=hot?(point.city?26:14):point.city?7:3;
+    const size=hot?(point.city?20:9):point.city?7:3;
     if(hot||point.city){
       const light=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
-      light.addColorStop(0,hot?"#ffb631ad":"#ffba414a");
+      light.addColorStop(0,hot?point.city?"#ffb63191":"#ffb63165":"#ffba414a");
       light.addColorStop(1,"#ff9b1600");
       ctx.fillStyle=light;
       ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
@@ -194,14 +195,14 @@ function drawFireworks(now){
     const age=(t-.23)/.77;
     const glow=ctx.createRadialGradient(x,y,0,x,y,r*.7);
     glow.addColorStop(0,b.hue);glow.addColorStop(1,b.hue+"00");
-    ctx.fillStyle=glow;ctx.globalAlpha=.6*(1-age)**4;ctx.fillRect(x-r,y-r,2*r,2*r);
+    ctx.fillStyle=glow;ctx.globalAlpha=.32*(1-age)**4;ctx.fillRect(x-r,y-r,2*r,2*r);
     for(const star of b.particles){
       if(age>star.life)continue;
       const dx=Math.cos(star.angle)*star.speed*r,dy=Math.sin(star.angle)*star.speed*r;
       const tail=Math.max(0,age-(b.rain ? .17 : .075));
       const gravity=b.rain ? .95 : .48;
       const dist=u=>1-Math.exp(-3.6*u);
-      ctx.globalAlpha=(1-age/star.life)**.65;
+      ctx.globalAlpha=.84*(1-age/star.life)**.65;
       ctx.beginPath();ctx.moveTo(x+dx*dist(tail),y+dy*dist(tail)+gravity*r*tail*tail);
       ctx.lineTo(x+dx*dist(age),y+dy*dist(age)+gravity*r*age*age);ctx.stroke();
     }
