@@ -1,11 +1,12 @@
 "use strict";
 $("#preview").hidden = reducedMotion;
 $("#preview").addEventListener("click", () => {
+  wrap.scrollIntoView?.({block:"center",behavior:"instant"});
   const now = Date.now();
   panX = panY = 0;
   updateRadius();
   for(let i=0;i<7;i++){
-    const point=destination(-rotationLon,rotationLat,i*2.4,(i%4)*.1/zoom);
+    const point=destination(-rotationLon,rotationLat,i*2.4,(i%4)*.16/zoom);
     launchFirework(point.lon,point.lat,now+i*290,1500);
   }
   showToast("Feuerwerksprobe · Uhrzeiten bleiben live");

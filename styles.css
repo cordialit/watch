@@ -46,3 +46,7 @@
 
 @media (max-width:1000px), (max-height:760px){.layout .sidebar{height:480px}}
 @media (min-width:1001px) and (max-width:1320px){.globe-actions{flex-wrap:wrap;justify-content:flex-end}.reference-city-control select{max-width:125px}.reference-city-control>span,.rotation-mode-control>span{display:none}}
+
+@media (min-width:1001px) and (min-height:761px) {
+  .stage .selection-card {max-height:calc(100% - 64px)}
+}
