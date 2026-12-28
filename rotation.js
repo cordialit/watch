@@ -103,12 +103,24 @@
     }
   }
 
+  function focusCity(city) {
+    // Die Winkel erst nach der Fachauswahl setzen, damit kein späterer
+    // Auswahlschritt oder Frame die gerade gewählte Stadt wieder überschreibt.
+    rotationLon = normalizeLon(-city.lon);
+    rotationLat = Math.max(-85, Math.min(85, city.lat));
+    panX = panY = 0;
+    setZoom(Math.max(zoom, FOCUS_ZOOM));
+    setAutoRotate(false);
+    syncRealtimeOffset();
+  }
+
   function alignReferenceCity() {
     const city = activeReferenceCity();
     const now = new Date();
 
     if (city) {
-      selectZone(city.zone, true, city);
+      selectZone(city.zone, false, city);
+      focusCity(city);
       showToast(`Referenzstadt: ${city.city}, ${city.country}`);
       return;
     }
@@ -176,12 +188,13 @@
     alignReferenceCity();
   });
 
-  // Nach einer Stadtauswahl wird deren Winkel im Echtzeitmodus als Versatz
-  // übernommen, statt beim nächsten Frame auf die UTC-Position zurückzuspringen.
+  // Alle Stadtauswahlen – Referenzmenü, Zeitzonenliste und Globus – verwenden
+  // denselben abschließenden Zentrierungsschritt.
   const appSelectZone = selectZone;
   selectZone = function (zone, rotate = false, city = null) {
     appSelectZone(zone, rotate, city);
-    if (rotate) syncRealtimeOffset();
+    if (rotate && selectedCity) focusCity(selectedCity);
+    else if (rotate) syncRealtimeOffset();
   };
 
   // Diese Listener laufen nach den vorhandenen app.js-Listenern. Während einer
