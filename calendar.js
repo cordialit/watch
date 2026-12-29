@@ -50,9 +50,17 @@
       : {targetYear: year + 1, target: next};
   };
 
+  // Nur die aktuelle UTC-Minute halten, auch bei Zeitsprüngen in der Probe.
+  let offsetMinute = null;
+  const minuteOffsets = new Map();
   updateNewYear = function () {
     const now = clockDate();
     const nowSeconds = Math.floor(now.getTime() / 1000) * 1000;
+    const minute = Math.floor(nowSeconds / 60000);
+    if (minute !== offsetMinute) {
+      minuteOffsets.clear();
+      offsetMinute = minute;
+    }
     const {targetYear, target} = newYearTarget(now);
     const remaining = target - now.getTime();
     const zones = {};
@@ -74,13 +82,16 @@
     let nextZone = "";
 
     for (const zone of allZones) {
-      const parts = numericParts(now, zone);
-      const localTime = localTimestamp(parts);
-      const offset = Math.round((localTime - nowSeconds) / 60000);
+      let offset = minuteOffsets.get(zone);
+      if (offset === undefined) {
+        offset = offsetMinutes(now, zone);
+        minuteOffsets.set(zone, offset);
+      }
+      const localTime = nowSeconds + offset * 60000;
       const hasReached = localTime >= target;
       zones[zone] = hasReached;
       if (hasReached) count++;
-      if (parts.year === targetYear && parts.month === 1 && parts.day === 1) onTargetDay++;
+      if (localTime >= target && localTime < target + 86400000) onTargetDay++;
 
       const candidate = target - offset * 60000;
       if(hasReached && +now-candidate < windowMs && candidate>=latest){
