@@ -56,7 +56,7 @@ function moveCamera(now){
   const f=flight,t=Math.min(1,Math.max(0,(now-f.start)/1350)),u=t*t*(3-2*t);
   rotationLon=f.lon+f.dx*u;
   rotationLat=f.lat+(f.city.lat-f.lat)*u;
-  zoom=f.z+((tvMode?1.12:1.04)-f.z)*u;
+  zoom=f.z+((tvMode?1.05:1.04)-f.z)*u;
   updateRadius();
   if(t===1)flight=null;
   return true;
@@ -76,13 +76,15 @@ function direct(now,year){
     lastTour=performance.now();
     cue(cityNamed(stops[tourIndex++ % stops.length][0]));
   }
+  const counting=tvMode && remain>0 && remain<=10;
+  $("#moment").classList.toggle("counting",counting);
   $("#moment").hidden=remain>10;
   if(remain<=10){
     $("#greeting").textContent=remain>0?String(remain):stop.message;
     $("#place").textContent=stop.city.city+" · "+year;
   }
   if(tvMode){
-    const city=stationCity||selectedCity;
+    const city=stop?.city||stationCity||selectedCity;
     $("#station").textContent=city?.city||zoneName(selectedZone);
     $("#broadcastTime").textContent=timeFor(now,city?.zone||selectedZone,true);
     $("#progressLabel").textContent=newYearCache.count+" / "+allZones.length+" Zonen · "+year;
@@ -145,8 +147,12 @@ function reveal(){
   if(!tvMode)return;
   document.body.classList.remove("idle");
   clearTimeout(idleTimer);
-  idleTimer=setTimeout(()=>document.body.classList.add("idle"),3500);
+  idleTimer=setTimeout(()=>{
+    if(tvMode && !$("#desk").open)document.body.classList.add("idle");
+  },3500);
 }
+$("#desk").addEventListener("close",reveal);
+document.addEventListener("focusin",reveal);
 async function awake(){
   if(!tvMode||document.hidden||lock)return;
   try{
@@ -157,6 +163,7 @@ async function awake(){
 }
 async function screenMode(on){
   tvMode=on;
+  updateRadius();
   document.body.classList.toggle("cinema",on);
   document.activeElement?.blur?.();
   $("#broadcast").hidden=$("#screenTools").hidden=!on;
@@ -165,6 +172,7 @@ async function screenMode(on){
     updateClocks();reveal();awake();
     try{await document.documentElement.requestFullscreen();}catch{}
   }else{
+    $("#moment").classList.remove("counting");
     clearTimeout(idleTimer);
     document.body.classList.remove("idle","dimmed");
     lock?.release();flight=null;
