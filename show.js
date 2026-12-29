@@ -64,7 +64,7 @@ function moveCamera(now){
 function direct(now,year){
   buildSchedule(year);
   const rate=simulation?.resume||1;
-  const hold=Math.min(900000,Math.max(Number($("#duration").value||15)*1000,rate*5000));
+  const hold=Math.min(900000,Math.max(Number($("#duration").value||30)*1000,rate*5000));
   const stop=schedule.find(s=>s.at>=+now-hold && s.at<=+now+Math.min(600000,20000*rate));
   const remain=stop?Math.ceil((stop.at-now)/1000):Infinity;
   if(stop && lastStop!==stop.at){
@@ -104,7 +104,7 @@ function setTime(date,rate=1){
   $("#yearMode").textContent=simulation?"GENERALPROBE":"SILVESTER LIVE";
   document.body?.classList.toggle("testing",!!simulation);
   updateClocks();
-  if(date && Math.abs(+date-(newYearCache.target-14*3600000))<2000){const k=cityNamed("Kiritimati");if(newYearCache.count)launchFirework(k.lon,k.lat,effectTime(),15000);}
+  if(date && Math.abs(+date-(newYearCache.target-14*3600000))<2000){const k=cityNamed("Kiritimati");if(newYearCache.count)launchFirework(k.lon,k.lat,effectTime(),Number($("#duration").value||30)*1000);}
 }
 function run(date,rate){
   $("#desk").close();
