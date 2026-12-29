@@ -261,7 +261,9 @@ function drawFireworks(now){
   }
   ctx.restore();
 }
-function viewBase(){return{x:width*(width<600?.47:.48),y:height*.47,radius:Math.min(width*.4,height*.41)};}
+function viewBase(){
+  if(tvMode)return {x:width*.5,y:height*.49,radius:Math.min(width*.455,height*.45)};
+  return{x:width*(width<600?.47:.48),y:height*.47,radius:Math.min(width*.4,height*.41)};}
 function resize(){const rect=wrap.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;ctx.setTransform(dpr,0,0,dpr,0,0);updateRadius();}
 function updateRadius(){const b=viewBase();radius=b.radius*zoom;if(zoom<=1){panX=panY=0;}else{const mx=Math.max(0,radius-b.radius*.72);panX=Math.max(-mx,Math.min(mx,panX));panY=Math.max(-mx,Math.min(mx,panY));}centerX=b.x+panX;centerY=b.y+panY;}
 function setZoom(value,anchor=null){const next=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));if(Math.abs(next-zoom)<.0001)return;if(anchor){const b=viewBase(),r=next/zoom;panX=anchor.x-b.x-(anchor.x-b.x-panX)*r;panY=anchor.y-b.y-(anchor.y-b.y-panY)*r;}zoom=next;updateRadius();}
