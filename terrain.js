@@ -95,7 +95,7 @@ function lightGlobe(date){
     else ctx.drawImage(tint,centerX-radius,centerY-radius,2*radius,2*radius);
     ctx.restore();
   }
-  paintLights(sun);
+  // Keine künstlichen Lichter auf der Nachtseite.
 }
 let clusters;
 function paintLights(sun){
