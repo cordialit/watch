@@ -1,6 +1,6 @@
 "use strict";
-$("#preview").hidden = reducedMotion;
-$("#preview").addEventListener("click", () => {
+$("#preview").hidden = !watchTestMode || reducedMotion;
+if(watchTestMode)$("#preview").addEventListener("click", () => {
   wrap.scrollIntoView?.({block:"center",behavior:"instant"});
   const now = effectTime();
   panX = panY = 0;
