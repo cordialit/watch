@@ -95,7 +95,14 @@ function resetShow(){
   stationCity=null; lastTour=-18001; lastStop=""; flight=null; fireworks=[]; lastSunUpdate=0; lastListUpdate=-Infinity;
   $("#moment").hidden=true;
 }
+const watchTestMode=new URLSearchParams(location.search).get("test")==="1";
+$("#instant").disabled=!watchTestMode;
+if(watchTestMode){
+  $("#studio").textContent=$("#deskTitle").textContent="Generalprobe";
+  document.querySelectorAll("[data-test-only]").forEach(el=>el.hidden=false);
+}
 function setTime(date,rate=1){
+  if(date&&!watchTestMode)return;
   resetShow();
   simulation=date?{base:+date,anchor:performance.now(),elapsed:0,rate,resume:rate}:null;
   $("#transport").hidden=!simulation;
@@ -120,9 +127,11 @@ for(const id of ["studio","editShow","tvSettings"])$("#"+id).addEventListener("c
 $("#dismiss").addEventListener("click",()=>$("#desk").close());
 $("#settings").addEventListener("submit",e=>{
   e.preventDefault();
+  if(!watchTestMode){$("#desk").close();return;}
   const value=$("#instant").value;
   run(new Date(value+(value.length===16?":00":"")+"Z"),Number($("#speed").value));
 });
+if(watchTestMode){
 for(const [id,name] of [["sydney","Sydney"],["tokio","Tokio"],["berlin","Berlin"],["nyc","New York"]]){
   $("#"+id).addEventListener("click",()=>{
     const target=Date.UTC(newYearCache.targetYear,0,1);
@@ -140,6 +149,7 @@ $("#freeze").addEventListener("click",()=>{
 for(const id of ["real","goLive"])$("#"+id).addEventListener("click",()=>{
   $("#desk").close();setTime(null);
 });
+}
 $("#newYearButton").addEventListener("click",()=>{
   if(!newYearMode){resetShow();if(simulation)setTime(null);}
 });
