@@ -38,7 +38,7 @@
 [hidden]{display:none!important}
 
 .cinema.idle #screenTools{opacity:0}
-.cinema.idle #screenTools:focus-within{opacity:.15}
+
 @media (max-width:600px){
   .testing .stage{padding-bottom:105px}
   .testing.cinema .stage{padding-bottom:0}
@@ -59,3 +59,48 @@ body:not(.cinema) #globeWrap:has(#waveInfo:not([hidden])) .globe-hint{display:no
 .cinema #waveInfo{bottom:13%;max-width:46%}
 .cinema #wavePlaces{font-size:clamp(15px,1.3vw,26px)}
 @media(max-width:780px){.cinema #waveInfo{bottom:33%;max-width:92%}#waveInfo{bottom:3%;padding:6px 10px}#wavePlaces{font-size:12px}}
+
+/* TV: Lesbarkeit aus der Entfernung */
+.cinema #broadcast{
+  left:3.4vw;bottom:5vh;z-index:3;
+  padding:1.4vh 1.2vw;
+  background:radial-gradient(ellipse at 30% 55%,#03101dda,transparent 74%);
+}
+.cinema #station,.cinema #place{
+  font-size:clamp(16px,2.7vmin,44px);letter-spacing:.1em;
+}
+.cinema #broadcastTime{
+  font:600 clamp(38px,min(6vw,10vh),188px)/1.14 var(--mono);
+  font-variant-numeric:tabular-nums;letter-spacing:-.065em;
+}
+.cinema #progressLabel{font-size:clamp(14px,2vmin,34px)}
+.cinema #waveInfo{left:auto;right:4%;bottom:7%;transform:none;max-width:38%}
+.cinema #waveOffset{font-size:clamp(14px,2vmin,36px)}
+.cinema #moment{top:6%}
+.cinema #moment.counting{
+  top:49%;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse closest-side,#020b19e8,transparent);
+  padding:8vh 0;
+}
+.cinema #moment.counting strong{
+  font:700 29vmin/1.05 system-ui;letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums;color:#ffe4a0;
+  text-shadow:0 3px 20px #000,0 0 5vmin #f9ba483d;
+}
+.cinema:has(#moment.counting:not([hidden])) #waveInfo{visibility:hidden}
+.cinema #screenTools,.cinema #transport button{transition:opacity .35s}
+.cinema.idle #screenTools,.cinema.idle #transport button{opacity:0;pointer-events:none}
+.cinema.idle #screenTools:has(:focus-visible),.cinema.idle #transport:has(:focus-visible) button{opacity:1;pointer-events:auto}
+.cinema.idle #transport:not(:has(:focus-visible)){background:transparent;pointer-events:none}
+.cinema.idle #transport:not(:has(:focus-visible)) button{position:absolute}
+.cinema #stamp{background:#071521ee;border-radius:6px}
+@media(max-aspect-ratio: 5/4), (max-width:780px){
+  .cinema #broadcast{left:50%;transform:translateX(-50%);text-align:center;bottom:4%;width:96%}
+  .cinema.testing #broadcast{bottom:15%}
+  .cinema #waveInfo{top:4%;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:90%}
+  .cinema:has(#moment:not([hidden])) #waveInfo{visibility:hidden}
+  .cinema #moment:not(.counting){top:12%}
+}
+@media(prefers-reduced-motion:reduce){
+  .cinema #screenTools,.cinema #transport button{transition:none}
+}
