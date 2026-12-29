@@ -154,14 +154,40 @@ async function updateGlobeWeather(){
     weatherBatchRetryAfter=Date.now()+60*1000;
   }finally{weatherBatchPending=false;}
 }
-function launchFirework(lon,lat,now=Date.now(),duration=1050){
+function launchFirework(lon,lat,now=Date.now(),duration=1050,previewType){
   if(reducedMotion||!newYearMode)return;
-  const hue=["#ffd578","#86efff","#ff7b99","#bda3ff","#ffedac"][Math.floor(Math.random()*5)];
-  const rain=Math.random()<.35;
-  const particles=Array.from({length:44},(_,i)=>({
-    angle:Math.PI*2*i/44, speed:.35+.65*Math.random(),life:.65+Math.random()*.35
-  }));
-  fireworks.push({lon,lat,start:now,duration,hue,rain,particles});
+  const rand=(a,b)=>a+(b-a)*Math.random();
+  const types=["chrysanthemum","willow","palm","ring","crackle"];
+  const shells=[];
+  let offset=0;
+  do {
+    const type=previewType||types[Math.floor(rand(0,5))];
+    const willow=type==="willow", palm=type==="palm", ring=type==="ring";
+    const count=palm?9:ring?36:willow?50:type==="crackle"?42:62;
+    const hue=willow||palm?"#ffc365":["#fff1c8","#ff6650","#88dca0","#ffce78","#95baff"][Math.floor(rand(0,5))];
+    const phase=rand(0,Math.PI), tilt=rand(.55,.95);
+    const stars=Array.from({length:count},(_,i)=>{
+      const angle=phase+2*Math.PI*(i+rand(-.16,.16))/count;
+      const depth=ring||palm?0:rand(-1,1);
+      const speed=Math.sqrt(1-depth*depth)*(ring?rand(.97,1.03):rand(.72,1.04));
+      return {vx:speed*Math.cos(angle),vy:speed*Math.sin(angle)*(ring?tilt:1),
+        life:rand(.76,1),spark:type==="crackle"?rand(.42,.72):0};
+    });
+    const rise=rand(520,790), burn=willow?2240:palm?1650:1280;
+    shells.push({offset,rise,burn,stars,hue,willow,palm,dx:rand(-.32,.32),height:rand(.85,1.38),size:rand(.66,.97)});
+    offset+=rise+burn+rand(180,720);
+  } while(offset+1900<=duration && shells.length<64);
+  const last=shells[shells.length-1];
+  const length=last.offset+last.rise+last.burn;
+  if(duration>=5000){
+    const scale=duration/length;
+    for(const shell of shells){
+      shell.offset*=scale;
+      shell.rise*=scale;
+      shell.burn*=scale;
+    }
+  }
+  fireworks.push({lon,lat,start:now,duration:duration>=5000?duration:length,shells});
   if(fireworks.length>24)fireworks.splice(0,fireworks.length-24);
 }
 function destination(lon,lat,bearing,distance){
@@ -175,34 +201,62 @@ function drawFireworks(now){
   ctx.save();
   ctx.globalCompositeOperation="lighter";
   ctx.lineCap="round";
+  const r=Math.max(26,Math.min(radius*.2,82));
   for(const b of fireworks){
     const p=project(b.lon,b.lat);
     if(!p.visible||now<b.start)continue;
-    const cycle=Math.floor((now-b.start)/1500);
-    const t=((now-b.start)%1500)/Math.min(b.duration,1500);
-    const r=Math.max(26,Math.min(radius*.2,82));
-    const x=p.x+(cycle?Math.sin(cycle*7+b.lon)*r*.44:0),y=p.y-r*(.72+.21*Math.sin(cycle*3+b.lat));
-    ctx.globalAlpha=1;
-    ctx.strokeStyle=cycle%2?"#ffe09a":b.hue;
-    ctx.lineWidth=1.6;
-    if(t<.23){
-      const f=1-(1-t/.23)**2;
-      ctx.beginPath();ctx.moveTo(x,p.y-r*.72*Math.max(0,f-.25));ctx.lineTo(x,p.y-r*.72*f);ctx.stroke();
+    const time=now-b.start;
+    const shell=b.shells.find(s=>time>=s.offset&&time<s.offset+s.rise+s.burn);
+    if(!shell)continue;
+    const {rise,burn,stars,hue,willow,palm,dx,height,size}=shell;
+    const elapsed=time-shell.offset;
+    const x=p.x+r*dx,y=p.y-r*height;
+    if(elapsed<rise){
+      const t=elapsed/rise;
+      ctx.strokeStyle="#ffcf83";
+      for(let j=0;j<6;j++){
+        const a=Math.max(0,t-j*.035),c=Math.max(0,a-.035);
+        ctx.globalAlpha=(1-j/6)**2;
+        ctx.lineWidth=1.8-j*.24;
+        ctx.beginPath();
+        ctx.moveTo(p.x+r*dx*c,p.y-r*height*c*(1.85-.85*c));
+        ctx.lineTo(p.x+r*dx*a,p.y-r*height*a*(1.85-.85*a));
+        ctx.stroke();
+      }
       continue;
     }
-    const age=(t-.23)/.77;
-    const glow=ctx.createRadialGradient(x,y,0,x,y,r*.7);
-    glow.addColorStop(0,b.hue);glow.addColorStop(1,b.hue+"00");
-    ctx.fillStyle=glow;ctx.globalAlpha=.32*(1-age)**4;ctx.fillRect(x-r,y-r,2*r,2*r);
-    for(const star of b.particles){
-      if(age>star.life)continue;
-      const dx=Math.cos(star.angle)*star.speed*r,dy=Math.sin(star.angle)*star.speed*r;
-      const tail=Math.max(0,age-(b.rain ? .17 : .075));
-      const gravity=b.rain ? .95 : .48;
-      const dist=u=>1-Math.exp(-3.6*u);
-      ctx.globalAlpha=.84*(1-age/star.life)**.65;
-      ctx.beginPath();ctx.moveTo(x+dx*dist(tail),y+dy*dist(tail)+gravity*r*tail*tail);
-      ctx.lineTo(x+dx*dist(age),y+dy*dist(age)+gravity*r*age*age);ctx.stroke();
+    const age=(elapsed-rise)/burn;
+    if(age<.2){
+      const flash=ctx.createRadialGradient(x,y,0,x,y,r*.54);
+      flash.addColorStop(0,"#fff9de");flash.addColorStop(1,hue+"00");
+      ctx.fillStyle=flash;ctx.globalAlpha=(1-age*5)**3;
+      ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+    const gravity=r*.28*((willow?2240:palm?1650:1280)/1280)**2;
+    const segments=willow?6:palm?4:2;
+    const step=willow ? .046 : palm ? .04 : .025;
+    ctx.strokeStyle=hue;
+    for(let j=0;j<segments;j++){
+      const a=age-j*step,c=Math.max(0,a-step);
+      if(a<=0)break;
+      const d=r*size*(1-Math.exp(-4*a)),tail=r*size*(1-Math.exp(-4*c));
+      ctx.lineWidth=(palm?2.6:1.55)*(1-.72*j/segments);
+      for(const star of stars){
+        if(a>=star.life)continue;
+        const sx=x+star.vx*d,sy=y+star.vy*d+gravity*a*a;
+        ctx.globalAlpha=(1-j/segments)**1.5*(1-a/star.life)**.78;
+        ctx.beginPath();
+        ctx.moveTo(x+star.vx*tail,y+star.vy*tail+gravity*c*c);
+        ctx.lineTo(sx,sy);ctx.stroke();
+        if(!j&&star.spark&&a>=star.spark&&a<star.spark+.105){
+          const f=(a-star.spark)/.105;
+          ctx.fillStyle="#fff6da";ctx.globalAlpha=(1-f)**2;
+          for(let k=0;k<5;k++){
+            const angle=k*2.513+star.vx;
+            ctx.fillRect(sx+Math.cos(angle)*r*.13*f,sy+Math.sin(angle)*r*.13*f,1.6,1.6);
+          }
+        }
+      }
     }
   }
   ctx.restore();
