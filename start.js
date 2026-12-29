@@ -5,9 +5,10 @@ $("#preview").addEventListener("click", () => {
   const now = effectTime();
   panX = panY = 0;
   updateRadius();
-  for(let i=0;i<7;i++){
+  const types=["chrysanthemum","palm","ring","crackle","willow"];
+  for(let i=0;i<types.length;i++){
     const point=destination(-rotationLon,rotationLat,i*2.4,(i%4)*.16/zoom);
-    launchFirework(point.lon,point.lat,now+i*290,1500);
+    launchFirework(point.lon,point.lat,now+[0,1450,3200,4550,6100][i],1500,types[i]);
   }
   showToast("Feuerwerksprobe · Uhrzeiten unverändert");
 });
