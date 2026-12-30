@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111b"><meta name="version" content="2026.12.30-31"><meta name="description" content="WATCH – Weltzeiten, Sonnenaufgang und Sonnenuntergang auf dem interaktiven Globus. Zu Silvester mit Countdown und Feuerwerk.">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111b"><meta name="version" content="2026.12.30-32"><meta name="description" content="WATCH – Weltzeiten, Sonnenaufgang und Sonnenuntergang auf dem interaktiven Globus. Zu Silvester mit Countdown und Feuerwerk.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_DE">
 <meta property="og:site_name" content="WATCH">
@@ -11,7 +11,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
 <meta property="og:image:alt" content="Goldenes Feuerwerk über dem blauen Globus mit dem Schriftzug WATCH">
-<title>WATCH — Die Welt. Jetzt.</title><link rel="stylesheet" href="styles.css?v=2026.12.30-31"><link rel="stylesheet" href="rotation.css?v=2026.12.28-21"><link rel="stylesheet" href="zone-sort.css?v=2026.12.28-21"><script src="data.js?v=2026.12.28-21" defer></script><script src="zone-coordinates.js?v=2026.12.28-21" defer></script><script src="geo.js?v=2026.12.28-21" defer></script><script src="app.js?v=2026.12.30-31" defer></script><script src="borders.js?v=21" defer></script><script src="terrain.js?v=22" defer></script><script src="calendar.js?v=2026.12.29-26" defer></script><script src="rotation.js?v=2026.12.28-21" defer></script><script src="zone-sort.js?v=2026.12.28-21" defer></script><link rel="stylesheet" href="show.css?v=2026.12.30-31"><script src="show.js?v=2026.12.29-27" defer></script><script src="start.js?v=2026.12.30-31" defer></script><style>
+<title>WATCH — Die Welt. Jetzt.</title><link rel="stylesheet" href="styles.css?v=2026.12.30-32"><link rel="stylesheet" href="rotation.css?v=2026.12.28-21"><link rel="stylesheet" href="zone-sort.css?v=2026.12.28-21"><script src="data.js?v=2026.12.28-21" defer></script><script src="zone-coordinates.js?v=2026.12.28-21" defer></script><script src="geo.js?v=2026.12.28-21" defer></script><script src="app.js?v=2026.12.30-32" defer></script><script src="borders.js?v=21" defer></script><script src="terrain.js?v=22" defer></script><script src="calendar.js?v=2026.12.29-26" defer></script><script src="rotation.js?v=2026.12.28-21" defer></script><script src="zone-sort.js?v=2026.12.28-21" defer></script><link rel="stylesheet" href="show.css?v=2026.12.30-32"><script src="show.js?v=2026.12.29-27" defer></script><script src="start.js?v=2026.12.30-32" defer></script><style>
 body:not(.cinema){overflow-y:auto}
 @media(min-width:701px){body:not(.cinema) .app-shell{grid-template-rows:78px minmax(0,1fr) auto}.page-footer.watch-footer{min-height:38px;padding-block:8px}}
 .page-footer.watch-footer{font-size:12px;line-height:1.45;gap:6px 16px;flex-wrap:wrap;color:#a6bbc8}
@@ -34,8 +34,8 @@ body:not(.cinema){overflow-y:auto}
 </div><section class="new-year-card" id="newYearCard" hidden><p class="eyebrow"><span id="yearMode">SILVESTER LIVE</span></p><h2 id="newYearTitle">Das neue Jahr wandert um die Welt</h2><p id="newYearStatus">—</p><div class="new-year-progress"><span id="newYearProgress"></span></div><small id="newYearNext">—</small><button type="button" id="preview" hidden>Feuerwerk testen</button><button class="showBtn" id="studio">Regie</button><button class="showBtn" id="tv">TV-Modus</button><p class="schema-note">Goldene Linie · schematische Mitternachtsgrenze. Leuchtringe zeigen Orte, die gerade ins neue Jahr starten. Goldene Landflächen zeigen den Fortschritt näherungsweise.</p></section>
 <section class="selection-card" id="selectionCard"><div class="selection-head"><span id="selectedRegion">DEINE AUSWAHL</span><div class="selection-actions"><button id="copyLink" type="button" title="Link zur Zeitzone kopieren" aria-label="Link zur Zeitzone kopieren">↗</button><button class="close-selection" id="closeSelection" type="button" title="Stadtfenster schließen" aria-label="Stadtfenster schließen" aria-controls="selectionCard">×</button></div></div><h2 id="selectedCity">Wird geladen …</h2><p class="selected-zone" id="selectedZone">—</p><div class="selected-time" id="selectedTime">--:--<small>:--</small></div><p class="selected-date" id="selectedDate">—</p><div class="selection-meta"><span id="selectedOffset">UTC</span><span id="selectedDay">—</span></div><div class="sun-times"><div><span>↑ Sonnenaufgang</span><strong id="sunrise">—</strong></div><div><span>↓ Sonnenuntergang</span><strong id="sunset">—</strong></div></div><p class="sun-note" id="sunNote">Sonnenzeiten für eine Referenzstadt</p></section><button class="open-selection" id="openSelection" type="button" aria-controls="selectionCard" aria-expanded="false" hidden>⌖ <span>Stadt-Details</span></button></div>
 <footer class="panel-footer"><div class="legend"><span><i class="legend-dot day"></i>Tag</span><span><i class="legend-dot night"></i>Nacht</span><span><i class="legend-dot city"></i>Referenzstadt</span><span id="newYearLegend" hidden><i class="legend-dot new-year"></i>Neues Jahr</span></div><span class="city-count" id="cityCount"></span></footer></section></main>
-<footer class="page-footer watch-footer"><div>WATCH · Ein kostenloses Projekt von EDV-Service-Schmidt <small>· Lokale Zeiten nach IANA-Zeitzonen · Version 2026.12.30-31</small></div><nav class="watch-links" aria-label="Informationen"><a href="https://stats.csrh.de/impressum.php" target="_blank" rel="noopener noreferrer">Impressum</a><a href="https://stats.csrh.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a><button type="button" onclick="document.getElementById('statsInfo').showModal()">Besucherstatistik</button></nav></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="transport" hidden><span id="stamp"></span><button id="freeze">Pause</button><button id="editShow">Einstellen</button><button id="real">Live</button></div>
-<div id="screenTools" hidden><button id="tvSettings">Regie</button><button id="dim">Dimmen</button><button id="leave">TV beenden</button><nav class="watch-links" aria-label="Informationen"><a href="https://stats.csrh.de/impressum.php" target="_blank" rel="noopener noreferrer">Impressum</a><a href="https://stats.csrh.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a></nav></div>
+<footer class="page-footer watch-footer"><div>WATCH · Ein kostenloses Projekt von EDV-Service-Schmidt <small>· Lokale Zeiten nach IANA-Zeitzonen · Version 2026.12.30-32</small></div><nav class="watch-links" aria-label="Informationen"><a href="https://stats.csrh.de/impressum.php" target="_blank" rel="noopener noreferrer">Impressum</a><a href="https://stats.csrh.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a><button type="button" onclick="document.getElementById('statsInfo').showModal()">Besucherstatistik</button></nav></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="transport" hidden><span id="stamp"></span><button id="freeze">Pause</button><button id="editShow">Einstellen</button><button id="real">Live</button></div>
+<div id="screenTools" hidden><button id="tvSettings">Regie</button><button id="dim">Dimmen</button><button id="leave">TV beenden</button><nav class="watch-links" aria-label="Informationen"><a href="https://stats.csrh.de/impressum.php" target="_blank" rel="noopener noreferrer">Impressum</a><a href="https://stats.csrh.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a><button type="button" onclick="document.getElementById('statsInfo').showModal()">Besucherstatistik</button></nav></div>
 <dialog id="desk" aria-labelledby="deskTitle">
 <form id="settings"><button type="button" id="dismiss" aria-label="Schließen">×</button>
 <p class="eyebrow">WATCH · SILVESTER</p><h2 id="deskTitle">Regie</h2>
@@ -49,27 +49,104 @@ body:not(.cinema){overflow-y:auto}
 <option value="year">Silvester</option><option value="tour">Weltreise</option><option value="free">Freie Ansicht</option></select></label>
 <p id="cameraNote" aria-live="polite"></p>
 <button hidden data-test-only id="play" type="submit">Simulation starten</button><button hidden data-test-only id="tour" type="button">Zeitraffer · 26 Minuten</button>
-<button hidden data-test-only id="goLive" type="button">Zur Echtzeit</button></form></dialog><dialog id="statsInfo" aria-labelledby="statsHeading" style="max-width:min(440px,85vw);background:#102333;color:#eefaff;border:1px solid #55818d;border-radius:14px;line-height:1.55"><h2 id="statsHeading">Besucherstatistik</h2><p>Für die interne Statistik sendet WATCH beim Anzeigen und alle 30 Sekunden, solange die Seite sichtbar ist, eine zufällige Kennung dieses Seitenaufrufs an stats.csrh.de. Sie wird nicht im Browser gespeichert. Nach 75 Sekunden ohne Meldung zählt der Aufruf als inaktiv.</p><p>Für die tägliche Besucherschätzung verarbeitet der Server die IP-Adresse mit einem täglich wechselnden Schlüssel. Die Statistik speichert nur den Prüfwert. Beim ersten Signal eines neuen Tages werden alte Prüfwerte und Schlüssel gelöscht. Stunden- und Tageszahlen bleiben erhalten. Technische Serverprotokolle des Hosters sind davon unabhängig.</p><p>Der Zähler nutzt keine Cookies. Bei aktiviertem Do Not Track oder Global Privacy Control sendet die Seite keine Statistikmeldungen.</p><form method="dialog"><button style="padding:10px">Schließen</button></form></dialog>
+<button hidden data-test-only id="goLive" type="button">Zur Echtzeit</button></form></dialog><dialog id="statsInfo" aria-labelledby="statsHeading" aria-describedby="statsIntro">
+<form method="dialog"><button class="dismissStats" aria-label="Schließen" value="close">×</button></form>
+<small>WATCH · FREIWILLIG</small>
+<h2 id="statsHeading">Besucherstatistik</h2>
+<p id="statsIntro">Darf EDV-Service-Schmidt diesen Besuch zählen? Die Weltuhr funktioniert auch ohne Zustimmung.</p>
+<p>Bei Zustimmung sendet die sichtbare Seite alle 30 Sekunden eine zufällige Kennung an stats.csrh.de. Für die tägliche Besucherschätzung bildet der Server aus Ihrer IP-Adresse einen Prüfwert mit täglich wechselndem Schlüssel.</p>
+<p>Ihre Wahl gilt 180 Tage in diesem Browser. Sie können sie jederzeit unter „Besucherstatistik“ ändern oder widerrufen.</p>
+<a href="https://stats.csrh.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+<p id="statsState" role="status"></p>
+<div id="statsChoices"><button id="statsNo" type="button" autofocus>Ablehnen</button><button id="statsYes" type="button">Zustimmen</button></div>
+</dialog>
+<style>
+#statsInfo{box-sizing:border-box;width:min(460px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;color:#e1eff5;background:linear-gradient(145deg,#133546,#091a29 65%);border:1px solid #436675;border-radius:18px;padding:clamp(18px,4vw,27px);box-shadow:0 12px 64px #0009;font:15px/1.48 system-ui;text-align:left}
+#statsInfo::backdrop{background:#010a1270}
+#statsInfo small{color:#ffdc89;letter-spacing:.15em;font-size:11px;font-weight:650}
+#statsInfo h2{color:white;font-size:23px;margin:6px 0 12px}
+#statsInfo p{margin:10px 0}
+#statsInfo a{color:#94eff8;text-decoration:underline}
+#statsInfo button{font:600 15px system-ui;cursor:pointer;color:#d9faff}
+#statsInfo .dismissStats{position:absolute;right:9px;top:8px;width:42px;height:42px;font-size:24px;border:0;background:transparent}
+#statsChoices{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#statsChoices button{flex:1 1 112px;min-height:46px;background:#163e4d;border:1px solid #81dbe4;border-radius:10px;padding:9px}
+#statsChoices button:hover{background:#235665}
+#statsInfo button:focus-visible{outline:2px solid #ffdc89;outline-offset:3px}
+#statsState{color:#ffdc89}
+</style>
 <script>
 (() => {
-  if (location.origin !== "https://watch.csrh.de" ||
-      new URLSearchParams(location.search).get("test") === "1" ||
-      navigator.doNotTrack === "1" || navigator.globalPrivacyControl ||
-      !window.crypto?.getRandomValues) return;
-  const id = Array.from(window.crypto.getRandomValues(new Uint8Array(16)),
-    b => b.toString(16).padStart(2,"0")).join("");
-  let counted = false, timer;
-  function report() {
+  const box=document.getElementById("statsInfo"), yes=document.getElementById("statsYes"),
+    no=document.getElementById("statsNo"), state=document.getElementById("statsState");
+  const key="watch.stats.choice.v1", life=180*86400000;
+  const blocked=location.origin!=="https://watch.csrh.de" ||
+    new URLSearchParams(location.search).get("test")==="1" ||
+    navigator.doNotTrack==="1" || navigator.globalPrivacyControl || !window.crypto?.getRandomValues;
+  let choice=null, timer, expiry, id, counted=false, request, memoryOnly=false;
+  function read(){
+    if(memoryOnly)return choice?.until>Date.now()?choice:null;
+    try{
+      const data=JSON.parse(localStorage.getItem(key));
+      if(data && typeof data.allow==="boolean" && Number.isSafeInteger(data.until) &&
+        data.until>Date.now() && data.until<=Date.now()+life)return data;
+      if(data)localStorage.removeItem(key);
+    }catch{memoryOnly=true;return choice;}
+    return null;
+  }
+  function stop(){
     clearTimeout(timer);
-    if (document.visibilityState !== "visible") return;
-    fetch("https://stats.csrh.de/watch.php", {
-      method:"POST", credentials:"omit", referrerPolicy:"no-referrer",
-      cache:"no-store", redirect:"error", body:(counted ? "p:" : "v:")+id
-    }).then(response => { if(response.ok) counted=true; }).catch(()=>{});
+    request?.abort();
+    request=null;
+  }
+  function report(){
+    stop();
+    if(blocked||!choice?.allow||choice.until<=Date.now()||document.visibilityState!=="visible")return;
+    if(!id)id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+    const controller=request=new AbortController();
+    fetch("https://stats.csrh.de/watch.php",{
+      method:"POST",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,
+      cache:"no-store",redirect:"error",body:(counted?"c1:p:":"c1:v:")+id
+    }).then(r=>{if(r.ok && request===controller)counted=true;}).catch(()=>{});
     timer=setTimeout(report,30000);
   }
-  document.addEventListener("visibilitychange",report);
-  window.addEventListener("pageshow",report);
-  window.addEventListener("pagehide",()=>clearTimeout(timer));
+  function render(){
+    no.textContent=choice?.allow?"Widerrufen":"Ablehnen";
+    yes.textContent=choice?.allow?"Beibehalten":"Zustimmen";
+    yes.hidden=!!blocked;
+    no.hidden=!!blocked&&!choice?.allow;
+    state.textContent=blocked?"Statistik in diesem Modus deaktiviert.":choice?.allow?"Statistik aktiv.":choice?"Statistik deaktiviert.":"";
+    if(memoryOnly)state.textContent+=" Auswahl nur für diese Seite möglich.";
+  }
+  function expire(){
+    clearTimeout(expiry);
+    if(!choice)return;
+    const left=choice.until-Date.now();
+    if(left<=0){choice=null;sync();return;}
+    expiry=setTimeout(expire,Math.min(left,2147483647));
+  }
+  function sync(){
+    const old=choice;
+    choice=read();
+    if(!choice?.allow){stop();id=null;counted=false;}
+    else if(!old?.allow||!timer)report();
+    expire();render();
+  }
+  function choose(allow){
+    if(allow && (blocked||choice?.allow)){box.close();return;}
+    choice={allow,until:Date.now()+life};
+    try{localStorage.setItem(key,JSON.stringify(choice));}
+    catch{memoryOnly=true;try{localStorage.removeItem(key);}catch{}}
+    stop();timer=null;
+    sync();box.close();
+  }
+  no.onclick=()=>choose(false);
+  yes.onclick=()=>choose(true);
+  window.addEventListener("storage",e=>{if(e.key===key||e.key===null){sync();if(choice)box.close();}});
+  document.addEventListener("visibilitychange",()=>{stop();timer=null;sync();});
+  window.addEventListener("pagehide",()=>{stop();timer=null;});
+  window.addEventListener("pageshow",sync);
+  sync();
+  if(!choice&&!blocked)box.showModal();
 })();
 </script></body></html>
