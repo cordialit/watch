@@ -15,11 +15,10 @@ if(watchTestMode)$("#preview").addEventListener("click", () => {
 const hashParams=new URLSearchParams(location.hash.slice(1)),requestedZone=canonicalZone(hashParams.get("zone")),requestedCity=hashParams.get("city");
 if(requestedZone&&allZones.includes(requestedZone))selectedZone=requestedZone;
 selectedCity=cities.find(c=>c.zone===selectedZone&&c.city===requestedCity)||cities.find(c=>c.zone===selectedZone)||null;
-if(selectedCity){rotationLon=-selectedCity.lon;rotationLat=Math.max(-65,Math.min(65,selectedCity.lat*.65));}$("#cityCount").textContent=`${cities.length} Referenzstädte · ${allZones.length} Zeitzonen`;$("#newYearLabel").textContent="Neujahr";initRotation();setAutoRotate(autoRotate);renderZoneList();lastListUpdate=Date.now();setSelectionVisible(true);updateClocks();updateWeather();updateGlobeWeather();resize();new ResizeObserver(resize).observe(wrap);let tickSecond;
+if(selectedCity){rotationLon=-selectedCity.lon;rotationLat=Math.max(-65,Math.min(65,selectedCity.lat*.65));}$("#cityCount").textContent=`${cities.length} Referenzstädte · ${allZones.length} Zeitzonen`;$("#newYearLabel").textContent="Neujahr";initRotation();setAutoRotate(autoRotate);renderZoneList();lastListUpdate=Date.now();setSelectionVisible(true);updateClocks();resize();new ResizeObserver(resize).observe(wrap);let tickSecond;
 setInterval(()=>{
   const second=Math.floor(+clockDate()/1000);
   if(second===tickSecond)return;
   tickSecond=second;
   updateClocks();
-  if(!simulation)updateGlobeWeather();
 },200);requestAnimationFrame(animate);

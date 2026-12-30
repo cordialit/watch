@@ -21,7 +21,7 @@
 #transport{bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;color:var(--gold);font:12px var(--mono)}
 #screenTools{right:12px;top:12px;transition:opacity .4s}
 #stamp{padding:4px}
-.testing .weather-panel,.testing #weatherLegend,.testing .live-dot{display:none}
+.testing .live-dot{display:none}
 #moment,#broadcast{position:absolute;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 14px #000,0 1px 4px #000}
 #moment{top:12%;left:50%;transform:translateX(-50%);width:90%;z-index:4}
 #moment strong{display:block;font-size:clamp(23px,4vw,82px);color:#ffdc89}
@@ -29,7 +29,7 @@
 #broadcast{left:4%;bottom:9%;text-align:left}
 #broadcastTime{display:block;font:500 clamp(32px,5vw,110px) var(--mono);letter-spacing:-.06em}
 #progressLabel{color:var(--gold);font:14px var(--mono)}
-.cinema .topbar,.cinema .sidebar,.cinema .panel-top,.cinema .panel-footer,.cinema .page-footer,.cinema .stage>:not(.globe-wrap),.cinema .globe-hint,.cinema .zoom-controls,.cinema .weather-legend{display:none}
+.cinema .topbar,.cinema .sidebar,.cinema .panel-top,.cinema .panel-footer,.cinema .page-footer,.cinema .stage>:not(.globe-wrap),.cinema .globe-hint,.cinema .zoom-controls{display:none}
 .cinema .app-shell,.cinema .layout,.cinema .layout .world-panel,.cinema .stage,.cinema .stage .globe-wrap{display:block;width:100%;height:100dvh;min-height:0;padding:0;overflow:hidden}
 .cinema.idle #screenTools:not(:focus-within){opacity:0}
 .cinema.idle *{cursor:none}

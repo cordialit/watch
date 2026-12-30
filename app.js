@@ -32,7 +32,7 @@ function solarPosition(date){const n=date.getTime()/86400000+2440587.5-2451545,L
 function projectVector(lon,lat){const lambda=(lon+rotationLon)*RAD,phi=lat*RAD,phi0=rotationLat*RAD,c=Math.cos(phi);return{x:c*Math.sin(lambda),y:Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*c*Math.cos(lambda),z:Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*c*Math.cos(lambda)};}
 function project(lon,lat){const v=projectVector(lon,lat);return{x:centerX+radius*v.x,y:centerY-radius*v.y,visible:v.z>=0,z:v.z};}
 function clippedPolygon(points){const vectors=points.map(([lon,lat])=>projectVector(lon,lat)),out=[];for(let i=0;i<vectors.length;i++){const a=vectors[i],b=vectors[(i+1)%vectors.length],ai=a.z>=0,bi=b.z>=0;if(ai)out.push(a);if(ai!==bi){const t=a.z/(a.z-b.z),v={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),z:0},l=Math.hypot(v.x,v.y)||1;v.x/=l;v.y/=l;out.push(v);}}return out;}
-function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(64,183,242,.68)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#195269");ocean.addColorStop(.58,"#10324b");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();if(d3LandReady&&land.length){if(!d3LandProjection)d3LandProjection=d3.geoOrthographic().clipAngle(90).precision(.3);d3LandProjection.rotate([rotationLon,-rotationLat]).scale(radius).translate([centerX,centerY]);if(!d3LandPath)d3LandPath=d3.geoPath(d3LandProjection,ctx);ctx.beginPath();d3LandPath({type:"MultiPolygon",coordinates:land.map(ring=>[ring])});ctx.fillStyle="#386662";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}else{for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}}lightGlobe(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,221,255,.62)";ctx.stroke();drawFireworks(effectTime());drawCities();if(!simulation)drawWeatherIcons();}
+function drawSphere(date){ctx.clearRect(0,0,width,height);ctx.save();ctx.shadowColor="rgba(64,183,242,.68)";ctx.shadowBlur=35;const ocean=ctx.createRadialGradient(centerX-radius*.35,centerY-radius*.4,radius*.05,centerX,centerY,radius);ocean.addColorStop(0,"#195269");ocean.addColorStop(.58,"#10324b");ocean.addColorStop(1,"#071722");ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius-.5,0,Math.PI*2);ctx.clip();if(d3LandReady&&land.length){if(!d3LandProjection)d3LandProjection=d3.geoOrthographic().clipAngle(90).precision(.3);d3LandProjection.rotate([rotationLon,-rotationLat]).scale(radius).translate([centerX,centerY]);if(!d3LandPath)d3LandPath=d3.geoPath(d3LandProjection,ctx);ctx.beginPath();d3LandPath({type:"MultiPolygon",coordinates:land.map(ring=>[ring])});ctx.fillStyle="#386662";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}else{for(const polygon of land){const visible=clippedPolygon(polygon);if(visible.length<3)continue;ctx.beginPath();visible.forEach((v,i)=>{const x=centerX+radius*v.x,y=centerY-radius*v.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle="#315554";ctx.fill();ctx.strokeStyle="rgba(116,153,143,.45)";ctx.lineWidth=.65;ctx.stroke();}}lightGlobe(date);drawGraticule();if(newYearMode)drawNewYearBoundary(date);ctx.restore();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.strokeStyle="rgba(139,221,255,.62)";ctx.stroke();drawFireworks(effectTime());drawCities();}
 
 function drawGraticule(){ctx.strokeStyle="rgba(136,175,181,.12)";ctx.lineWidth=.55;for(let lon=-180;lon<180;lon+=30){ctx.beginPath();let drawing=false;for(let lat=-90;lat<=90;lat+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let drawing=false;for(let lon=-180;lon<=180;lon+=3){const p=project(lon,lat);if(p.visible){drawing?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);drawing=true;}else drawing=false;}ctx.stroke();}}
 // Schematic solar meridian. The lights below use individual civil time zones.
@@ -102,58 +102,6 @@ const boxes=[];
 ctx.textBaseline="middle";
 const ordered=[...cities].sort((a,b)=>Number(b===selectedCity||b===hoveredCity)-Number(a===selectedCity||a===hoveredCity));
 for(const city of ordered){const p=project(city.lon,city.lat);if(!p.visible)continue;const selected=selectedCity===city||(!selectedCity&&city.zone===selectedZone&&city.major),hovered=hoveredCity===city,major=city.major||selected||hovered||(newYearMode&&newYearCache?.active.has(city.zone)),celebrated=newYearMode&&newYearCache?.zones[city.zone];if(selected){ctx.beginPath();ctx.arc(p.x,p.y,8+Math.sin(performance.now()/350)*1.2,0,Math.PI*2);ctx.strokeStyle="rgba(213,247,106,.4)";ctx.stroke();}ctx.beginPath();ctx.arc(p.x,p.y,major?3:1.8,0,Math.PI*2);ctx.fillStyle=selected||hovered?"#e5ff8f":celebrated?NEW_YEAR_COLOR:newYearMode?"#71838a":city.major?"#d5f76a":"#a5bab7";ctx.fill();if(major||zoom>2.5||city.city==="Nieder-Olm"&&newYearMode){ctx.font=`${selected?600:500} ${selected?11:10}px system-ui`;const w=ctx.measureText(city.city).width,x=p.x+8,y=p.y-9;if(boxes.some(b=>Math.abs(y-b.y)<17&&x<b.end&&x+w+7>b.x))continue;boxes.push({x,y,end:x+w+7});ctx.fillStyle="rgba(7,17,27,.76)";ctx.fillRect(x-3,y-8,w+6,16);ctx.fillStyle=celebrated?NEW_YEAR_COLOR:selected?"#e5ff8f":"#d5e1df";ctx.fillText(city.city,x,y);}}}
-const WEATHER_ICONS_VISIBLE_ZOOM=2.2,WEATHER_BATCH_TTL=10*60*1000;
-const weatherIconCache=new Map();
-let weatherBatchTime=0,weatherBatchPending=false,weatherBatchRetryAfter=0;
-function weatherIconForCode(code){
-  if(code===0)return{symbol:"☀",label:"Klar"};
-  if(code===1||code===2)return{symbol:"◐",label:code===1?"Überwiegend klar":"Teilweise bewölkt"};
-  if(code===3)return{symbol:"☁",label:"Bedeckt"};
-  if(code===45||code===48)return{symbol:"≋",label:"Nebel"};
-  if((code>=51&&code<=67)||(code>=80&&code<=82))return{symbol:"☂",label:"Regen"};
-  if((code>=71&&code<=77)||(code>=85&&code<=86))return{symbol:"❄",label:"Schnee"};
-  if(code>=95&&code<=99)return{symbol:"⚡",label:"Gewitter"};
-  return null;
-}
-function drawWeatherIcons(){
-  const legend=$("#weatherLegend"),show=zoom>=WEATHER_ICONS_VISIBLE_ZOOM;
-  if(legend)legend.hidden=!show;
-  if(!show)return;
-  ctx.save();ctx.beginPath();ctx.arc(centerX,centerY,radius,0,Math.PI*2);ctx.clip();
-  for(const city of cities){
-    const weather=weatherIconCache.get(city);
-    if(!weather)continue;
-    const p=project(city.lon,city.lat);
-    if(!p.visible||p.z<.08)continue;
-    const x=p.x,y=p.y-15;
-    ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle="rgba(7,17,27,.92)";ctx.fill();
-    ctx.strokeStyle="rgba(213,247,106,.48)";ctx.lineWidth=.7;ctx.stroke();
-    ctx.font='13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
-    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f4f7e9";ctx.fillText(weather.symbol,x,y+.4);
-  }
-  ctx.restore();
-}
-async function updateGlobeWeather(){
-  const now=Date.now();
-  if(weatherBatchPending||now-weatherBatchTime<WEATHER_BATCH_TTL||now<weatherBatchRetryAfter)return;
-  weatherBatchPending=true;
-  try{
-    const query=new URLSearchParams({latitude:cities.map(c=>c.lat).join(","),longitude:cities.map(c=>c.lon).join(","),current:"weather_code,temperature_2m",timezone:"GMT"});
-    const response=await fetch(`https://api.open-meteo.com/v1/forecast?${query}`,{headers:{Accept:"application/json"}});
-    if(!response.ok)throw new Error(`HTTP ${response.status}`);
-    const payload=await response.json(),locations=Array.isArray(payload)?payload:[payload];
-    if(locations.length!==cities.length)throw new Error("Unerwartete Anzahl Wetterorte");
-    locations.forEach((location,index)=>{
-      const current=location?.current,code=current?.weather_code,temp=current?.temperature_2m,icon=weatherIconForCode(code);
-      if(!icon||!Number.isFinite(temp))return;
-      weatherIconCache.set(cities[index],{...icon,temperature:temp,code});
-    });
-    weatherBatchTime=Date.now();weatherBatchRetryAfter=0;
-  }catch(error){
-    console.warn("Globus-Wetter momentan nicht verfügbar.",error);
-    weatherBatchRetryAfter=Date.now()+60*1000;
-  }finally{weatherBatchPending=false;}
-}
 function launchFirework(lon,lat,now=Date.now(),duration=1050,previewType){
   if(reducedMotion||!newYearMode)return;
   const rand=(a,b)=>a+(b-a)*Math.random();
@@ -292,21 +240,13 @@ function selectZone(zone,rotate=false,city=null){
   selectedCity=(city&&city.zone===zone)?city:(cities.find(c=>c.zone===zone)||null);
   setSelectionVisible(true);
   if(rotate&&selectedCity){rotationLon=-selectedCity.lon;rotationLat=Math.max(-85,Math.min(85,selectedCity.lat));panX=panY=0;setZoom(Math.max(zoom,FOCUS_ZOOM));setAutoRotate(false);}
-  updateActiveZone();updateClocks();updateSunTimes();updateWeather(selectedCity);
+  updateActiveZone();updateClocks();updateSunTimes();
   try{history.replaceState(null,"",selectionHash());}catch{}
 }
 function updateClocks(){const now=clockDate();
 if(simulation)$("#stamp").textContent="TEST · "+iso(now).replace("T"," ")+" UTC · "+simulation.rate+"×";
 $("#utcClock").textContent=timeFor(now,"UTC",true);$("#localTime").textContent=timeFor(now,localZone);$("#localZone").textContent=zoneName(localZone);const p=partsFor(now,selectedZone),city=selectedCity?.city||zoneName(selectedZone);$("#selectedRegion").textContent=selectedCity?.country||regionName(selectedZone);$("#selectedCity").textContent=city;$("#selectedZone").textContent=selectedZone.replaceAll("_"," ");$("#selectedTime").innerHTML=`${p.hour}:${p.minute}<small>:${p.second}</small>`;$("#selectedDate").textContent=`${p.weekday}, ${p.day}. ${p.month} ${p.year}`;$("#selectedOffset").textContent=offsetFor(now,selectedZone);$("#selectedDay").textContent=dayRelation(now,selectedZone);if(Math.floor(now.getTime()/60000)!==Math.floor(lastListUpdate/60000)){updateZoneListTimes();lastListUpdate=now.getTime();}if(Math.abs(now.getTime()-lastSunUpdate)>=60000)updateSunTimes();if(newYearMode)updateNewYear();}
 function solarTimes(date,city){const p=numericParts(date,city.zone),day=Math.floor((Date.UTC(p.year,p.month-1,p.day)-Date.UTC(p.year,0,1))/86400000)+1,g=2*Math.PI/365*(day-1),eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g)),dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g),lat=city.lat*RAD,cosH=Math.cos(90.833*RAD)/(Math.cos(lat)*Math.cos(dec))-Math.tan(lat)*Math.tan(dec);if(cosH>1)return{sunrise:"Polarnacht",sunset:"Polarnacht",note:"Die Sonne geht heute nicht auf."};if(cosH<-1)return{sunrise:"Ganztägig",sunset:"Ganztägig",note:"Mitternachtssonne: Die Sonne geht nicht unter."};const ha=Math.acos(cosH)/RAD,base=Date.UTC(p.year,p.month-1,p.day),rise=new Date(base+(720-4*(city.lon+ha)-eq)*60000),set=new Date(base+(720-4*(city.lon-ha)-eq)*60000);return{sunrise:timeFor(rise,city.zone),sunset:timeFor(set,city.zone),note:"Ungefähre Zeiten für den heutigen lokalen Kalendertag."};}
-// Current conditions are fetched only for the selected reference city.
-const WEATHER_CACHE_TTL=10*60*1000,weatherCache=new Map();
-let weatherRequestId=0,weatherController=null;
-function weatherCodeLabel(code){const labels={0:"Klar",1:"Überwiegend klar",2:"Teilweise bewölkt",3:"Bedeckt",45:"Nebel",48:"Gefrierender Nebel",51:"Leichter Nieselregen",53:"Nieselregen",55:"Starker Nieselregen",56:"Gefrierender Nieselregen",57:"Starker gefrierender Nieselregen",61:"Leichter Regen",63:"Regen",65:"Starker Regen",66:"Gefrierender Regen",67:"Starker gefrierender Regen",71:"Leichter Schneefall",73:"Schneefall",75:"Starker Schneefall",77:"Schneegriesel",80:"Leichte Regenschauer",81:"Regenschauer",82:"Starke Regenschauer",85:"Leichte Schneeschauer",86:"Starke Schneeschauer",95:"Gewitter",96:"Gewitter mit leichtem Hagel",99:"Gewitter mit starkem Hagel"};return Number.isInteger(code)?(labels[code]||"Wetterlage"):null;}
-function parseWeatherResponse(payload){const current=payload?.current;if(!current||!Number.isFinite(current.temperature_2m)||!Number.isFinite(current.apparent_temperature)||!Number.isFinite(current.wind_speed_10m)||!Number.isFinite(current.relative_humidity_2m)||!Number.isFinite(current.precipitation)||!weatherCodeLabel(current.weather_code))throw new Error("Ungültige Wetterdaten");return{temperature:current.temperature_2m,apparent:current.apparent_temperature,wind:current.wind_speed_10m,humidity:current.relative_humidity_2m,precipitation:current.precipitation,condition:weatherCodeLabel(current.weather_code),units:payload.current_units||{}};}
-function weatherValue(value,unit,decimals=0){return`${new Intl.NumberFormat("de-DE",{maximumFractionDigits:decimals}).format(value)}${unit}`;}
-function renderWeather(data){$("#weatherGrid").hidden=false;$("#weatherStatus").textContent="";$("#weatherTemp").textContent=weatherValue(data.temperature,"°");$("#weatherCondition").textContent=data.condition;$("#weatherFeels").textContent=weatherValue(data.apparent,"°");$("#weatherWind").textContent=weatherValue(data.wind," km/h");$("#weatherHumidity").textContent=weatherValue(data.humidity,"%");$("#weatherPrecipitation").textContent=weatherValue(data.precipitation," mm",1);}
-async function updateWeather(city=selectedCity){const requestId=++weatherRequestId;if(weatherController)weatherController.abort();weatherController=null;const grid=$("#weatherGrid"),status=$("#weatherStatus");if(!city||!Number.isFinite(city.lat)||!Number.isFinite(city.lon)||!city.zone){grid.hidden=true;status.textContent="Für diese Auswahl sind keine Wetterkoordinaten verfügbar. Wähle eine Referenzstadt.";return;}const key=`${city.lat},${city.lon},${city.zone}`,cached=weatherCache.get(key),now=Date.now();if(cached&&now-cached.time<WEATHER_CACHE_TTL){renderWeather(cached.data);status.textContent="Aktualisiert · zwischengespeichert";return;}grid.hidden=true;status.textContent="Wetter wird geladen …";const controller=new AbortController();weatherController=controller;try{const query=new URLSearchParams({latitude:String(city.lat),longitude:String(city.lon),current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",wind_speed_unit:"kmh",timezone:city.zone});const response=await fetch(`https://api.open-meteo.com/v1/forecast?${query}`,{signal:controller.signal,headers:{Accept:"application/json"}});if(!response.ok)throw new Error(`HTTP ${response.status}`);const data=parseWeatherResponse(await response.json());if(requestId!==weatherRequestId)return;weatherCache.set(key,{time:Date.now(),data});renderWeather(data);$("#weatherStatus").textContent=`Live · ${new Intl.DateTimeFormat("de-DE",{timeZone:city.zone,hour:"2-digit",minute:"2-digit"}).format(new Date())} Ortszeit`;}catch(error){if(requestId!==weatherRequestId)return;if(error.name==="AbortError")return;if(cached){renderWeather(cached.data);status.textContent="Verbindung fehlgeschlagen · zuletzt bekannte Werte (veraltet)";}else{grid.hidden=true;status.textContent="Wetter momentan nicht verfügbar. Bitte später erneut versuchen.";}}finally{if(requestId===weatherRequestId)weatherController=null;}}
 function updateSunTimes(){lastSunUpdate=+clockDate();if(!selectedCity){$("#sunrise").textContent=$("#sunset").textContent="—";$("#sunNote").textContent="Für diese Zeitzone sind keine Ortskoordinaten hinterlegt. Wähle eine markierte Referenzstadt.";return;}const result=solarTimes(clockDate(),selectedCity);$("#sunrise").textContent=result.sunrise;$("#sunset").textContent=result.sunset;$("#sunNote").textContent=result.note;}
 
 function showToast(message){clearTimeout(toastTimer);$("#toast").textContent=message;$("#toast").classList.add("visible");toastTimer=setTimeout(()=>$("#toast").classList.remove("visible"),2400);}
