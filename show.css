@@ -6,6 +6,20 @@
   .globe-actions{width:100%;justify-content:flex-start}
   #newYearButton{flex:1 0 100%;min-height:44px;font-size:14px}
 }
+/* Mobile: accessible controls above the globe; vertical swipes scroll the page. */
+#mobileShowActions,.globe-hint-touch{display:none}
+@media (max-width:1000px), (max-height:760px){
+  body:not(.cinema) #mobileShowActions:not([hidden]){display:flex;flex:1 0 100%;gap:8px}
+  #mobileShowActions .showBtn{flex:1;min-height:44px;margin:0;font-size:13px;border-color:#a98c53;color:#ffe4a0}
+  #mobileShowActions #mobileTv{background:#382d16}
+  body:not(.cinema) #newYearCard #studio,body:not(.cinema) #newYearCard #tv{display:none}
+  body:not(.cinema) #globe{touch-action:pan-y}
+}
+@media (max-width:1000px) and (pointer:coarse), (max-height:760px) and (pointer:coarse){
+  body:not(.cinema) .globe-hint-desktop{display:none}
+  body:not(.cinema) .globe-hint-touch{display:inline}
+  body:not(.cinema) .globe-hint{pointer-events:none}
+}
 .stage{background:radial-gradient(ellipse at 48% 48%,#112736,transparent 70%)}
 .globe-wrap:before{content:"";position:absolute;inset:0;opacity:.5;background-image:radial-gradient(1px 1px at 21px 38px,#c3eaff,transparent),radial-gradient(1.5px 1.5px at 75px 31px,#94aec5,transparent),radial-gradient(1px 1px at 5px 85px,#fff,transparent);background-size:133px 151px,211px 183px,97px 113px}
 #desk,.showBtn,#transport,#screenTools,#desk button,#desk input,#desk select,#transport button,#screenTools button{background:#102332;color:#e7f2ef;border:1px solid #39515f;border-radius:8px;padding:10px;font:inherit;font-size:13px}
