@@ -210,7 +210,16 @@ function drawFireworks(now){
   ctx.restore();
 }
 function viewBase(){
-  if(tvMode)return {x:width*.5,y:height*.49,radius:Math.min(width*.455,height*.45)};
+  if(tvMode){
+    const base={x:width*.5,y:height*.49,radius:Math.min(width*.455,height*.45)};
+    if(width>height&&width<=1000){
+      // Keep the globe (including the automatic 1.05x camera zoom) out of the left information column.
+      const rail=width*.31,margin=Math.min(16,width*.025);
+      base.radius=Math.min(base.radius,(width-rail-2*margin)/2.1);
+      base.x=Math.max(base.x,rail+margin+base.radius*1.05);
+    }
+    return base;
+  }
   return{x:width*(width<600?.47:.48),y:height*.47,radius:Math.min(width*.4,height*.41)};}
 function resize(){const rect=wrap.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;ctx.setTransform(dpr,0,0,dpr,0,0);updateRadius();}
 function updateRadius(){const b=viewBase();radius=b.radius*zoom;if(zoom<=1){panX=panY=0;}else{const mx=Math.max(0,radius-b.radius*.72);panX=Math.max(-mx,Math.min(mx,panX));panY=Math.max(-mx,Math.min(mx,panY));}centerX=b.x+panX;centerY=b.y+panY;}
