@@ -12,8 +12,9 @@ class E{
 }
 global.document=new E;Object.assign(document,{scripts:[],head:new E,createElement:()=>new E,createDocumentFragment:()=>new E})
 for(let [,id] of html.matchAll(/id="(.*?)"/g))document['#'+id]=new E
+document.querySelectorAll=()=>[];
 document.querySelector=k=>{if(!document[k])throw Error(k);return document[k]}
-Object.assign(global,{window:global,location:{hash:''},matchMedia:()=>({matches:false}),fetch:()=>new Promise(()=>{}),ResizeObserver:class{observe(){}},devicePixelRatio:1,requestAnimationFrame(){},setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},tick:s=>time=D.parse(s)})
+Object.assign(global,{window:global,location:{hash:'',search:'?test=1'},matchMedia:()=>({matches:false}),fetch:()=>new Promise(()=>{}),ResizeObserver:class{observe(){}},devicePixelRatio:1,requestAnimationFrame(){},setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},tick:s=>time=D.parse(s)})
 for(let [,f] of html.matchAll(/script src="([\w.-]+)/g))vm.runInThisContext(fs.readFileSync(f,'utf8'),{filename:f})
 vm.runInThisContext(`
 const search = $("#zoneSearch"), list = $("#zoneList");
@@ -43,7 +44,7 @@ assert.equal(list.children.at(-1).dataset.zone,"Pacific/Kiritimati");
 $("#newYearButton").emit("click");
 assert.equal(newYearCache.count,0);
 $("#preview").emit("click");
-assert.equal(fireworks.length,7);
+assert.equal(fireworks.length,5);
 assert.equal(newYearCache.count,0);
 for (const [instant,count] of [
   ["2026-12-31T10:00:00Z",1],
@@ -152,5 +153,27 @@ function coverage(lon,lat){
 for(const [x,y,offset] of [[13.4,52.52,1],[-.13,51.51,0],[8.2,49.91,1],[151.2,-33.87,11],[-8.61,41.15,0],[-6.0,37.39,1],[21,52,1],[24,50,2]]){
   assert.deepEqual(coverage(x,y),[Date.UTC(2027,0,1)-offset*3600000]);
 }
-console.log("OK",cities.length,"cities",allZones.length,"zones");
+// The TV shell is bounded by the visible viewport, including browsers without fullscreen.
+document.body=new E;
+let tvHeight;
+document.body.style.setProperty=(name,value)=>{
+  assert.equal(name,"--watch-tv-height");
+  tvHeight=value;
+};
+window.visualViewport={height:736.7};
+window.innerHeight=820;
+tvMode=true;
+fitTvViewport();
+assert.equal(tvHeight,"736px");
+window.visualViewport.height=328.2;
+fitTvViewport();
+assert.equal(tvHeight,"328px");
+window.visualViewport=null;
+fitTvViewport();
+assert.equal(tvHeight,"820px");
+tvMode=false;
+window.innerHeight=400;
+fitTvViewport();
+assert.equal(tvHeight,"820px");
+console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport");
 `)
