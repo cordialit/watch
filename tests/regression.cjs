@@ -54,6 +54,18 @@ assert.equal(newYearCache.count,0);
 $("#preview").emit("click");
 assert.equal(fireworks.length,5);
 assert.equal(newYearCache.count,0);
+// The next-zone countdown follows the same clock as the live show and
+// switches to the following zone as soon as the preceding one reaches midnight.
+assert.ok($("#newYearNext").textContent.includes("Nächste Zone: Kiritimati · in 00:00:01 (10:00 UTC)"));
+tick("2026-12-31T09:59:59.500Z");
+updateClocks();
+assert.ok($("#newYearNext").textContent.includes("in 00:00:01 (10:00 UTC)"));
+tick("2026-12-31T10:00:00Z");
+updateClocks();
+assert.ok($("#newYearNext").textContent.includes("Nächste Zone: Chatham · in 00:15:00 (10:15 UTC)"));
+tick("2026-12-31T10:00:01Z");
+updateClocks();
+assert.ok($("#newYearNext").textContent.includes("in 00:14:59 (10:15 UTC)"));
 for (const [instant,count] of [
   ["2026-12-31T10:00:00Z",1],
   ["2027-01-01T11:59:59Z",allZones.length-1],
@@ -63,6 +75,8 @@ for (const [instant,count] of [
   tick(instant);
   updateClocks();
   assert.equal(newYearCache.count,count,instant);
+  if(instant==="2027-01-01T11:59:59Z")assert.ok($("#newYearNext").textContent.includes("in 00:00:01 (12:00 UTC)"));
+  if(count===allZones.length)assert.ok(!$("#newYearNext").textContent.includes("Nächste Zone"));
 }
 assert.equal(newYearCache.targetYear,2028);
 assert.equal(camera.value,"year");
