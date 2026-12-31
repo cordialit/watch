@@ -1,4 +1,11 @@
 /* Silvesterstudio */
+#newYearButton{width:auto;min-width:max-content;padding:0 12px;gap:7px;white-space:nowrap;color:#1c160b;background:linear-gradient(135deg,#ffe4a0,#e6b959);border:1px solid #ffe4a0;font-size:12px;font-weight:750;box-shadow:0 0 16px #f7d77430}
+#newYearButton span{display:inline}
+#newYearButton:hover,#newYearButton[aria-pressed=true]{color:#fff3ce;background:#58431e;border-color:#ffe4a0}
+@media(max-width:700px){
+  .globe-actions{width:100%;justify-content:flex-start}
+  #newYearButton{flex:1 0 100%;min-height:44px;font-size:14px}
+}
 .stage{background:radial-gradient(ellipse at 48% 48%,#112736,transparent 70%)}
 .globe-wrap:before{content:"";position:absolute;inset:0;opacity:.5;background-image:radial-gradient(1px 1px at 21px 38px,#c3eaff,transparent),radial-gradient(1.5px 1.5px at 75px 31px,#94aec5,transparent),radial-gradient(1px 1px at 5px 85px,#fff,transparent);background-size:133px 151px,211px 183px,97px 113px}
 #desk,.showBtn,#transport,#screenTools,#desk button,#desk input,#desk select,#transport button,#screenTools button{background:#102332;color:#e7f2ef;border:1px solid #39515f;border-radius:8px;padding:10px;font:inherit;font-size:13px}
@@ -30,7 +37,12 @@
 #broadcastTime{display:block;font:500 clamp(32px,5vw,110px) var(--mono);letter-spacing:-.06em}
 #progressLabel{color:var(--gold);font:14px var(--mono)}
 .cinema .topbar,.cinema .sidebar,.cinema .panel-top,.cinema .panel-footer,.cinema .page-footer,.cinema .stage>:not(.globe-wrap),.cinema .globe-hint,.cinema .zoom-controls{display:none}
-.cinema .app-shell,.cinema .layout,.cinema .layout .world-panel,.cinema .stage,.cinema .stage .globe-wrap{display:block;width:100%;height:100dvh;min-height:0;padding:0;overflow:hidden}
+body.cinema{overflow:hidden;min-height:0}
+.cinema .app-shell,.cinema .layout,.cinema .layout .world-panel,.cinema .stage,.cinema .stage .globe-wrap{display:block;width:100%;height:100%;min-height:0;padding:0;overflow:hidden}
+/* Fullscreen und mobile Browser ohne echtes Fullscreen: auf die sichtbare Höhe begrenzen. */
+.cinema .app-shell{position:fixed;top:0;left:0;height:var(--watch-tv-height,100vh);height:min(100dvh,var(--watch-tv-height,100dvh))}
+.cinema #screenTools{top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
+.cinema #transport{bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 12px))}
 .cinema.idle #screenTools:not(:focus-within){opacity:0}
 .cinema.idle *{cursor:none}
 .dimmed .stage{filter:brightness(.64)}
@@ -62,7 +74,7 @@ body:not(.cinema) #globeWrap:has(#waveInfo:not([hidden])) .globe-hint{display:no
 
 /* TV: Lesbarkeit aus der Entfernung */
 .cinema #broadcast{
-  left:3.4vw;bottom:5vh;z-index:3;
+  left:max(3.4vw,env(safe-area-inset-left,0px));bottom:max(5%,calc(env(safe-area-inset-bottom,0px) + 16px));z-index:3;
   padding:1.4vh 1.2vw;
   background:radial-gradient(ellipse at 30% 55%,#03101dda,transparent 74%);
 }
@@ -95,8 +107,8 @@ body:not(.cinema) #globeWrap:has(#waveInfo:not([hidden])) .globe-hint{display:no
 .cinema.idle #transport:not(:has(:focus-visible)) button{position:absolute}
 .cinema #stamp{background:#071521ee;border-radius:6px}
 @media(max-aspect-ratio: 5/4), (max-width:780px){
-  .cinema #broadcast{left:50%;transform:translateX(-50%);text-align:center;bottom:4%;width:96%}
-  .cinema.testing #broadcast{bottom:15%}
+  .cinema #broadcast{left:50%;transform:translateX(-50%);text-align:center;bottom:max(8%,calc(env(safe-area-inset-bottom,0px) + 24px));width:96%}
+  .cinema.testing #broadcast{bottom:max(20%,calc(env(safe-area-inset-bottom,0px) + 105px))}
   .cinema #waveInfo{top:4%;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:90%}
   .cinema:has(#moment:not([hidden])) #waveInfo{visibility:hidden}
   .cinema #moment:not(.counting){top:12%}
