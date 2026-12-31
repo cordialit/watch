@@ -35,6 +35,13 @@ tint.width=tint.height=size;
 const goldBrush=tint.getContext("2d"), goldPixels=goldBrush.createImageData(size,size);
 const face=new Uint16Array(size*size);
 let lastView="",lastPaint="";
+function resetGlobeLayers(){
+  // Android may discard canvas backing stores while the browser is in the
+  // background. Invalidate the paint cache as well as both offscreen layers.
+  shade.width=size;
+  tint.width=size;
+  lastView=lastPaint="";
+}
 function lightGlobe(date){
   const year=newYearMode&&newYearCache?.targetYear;
   const times=year?arrivals(year):null;
