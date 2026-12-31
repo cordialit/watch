@@ -175,5 +175,18 @@ tvMode=false;
 window.innerHeight=400;
 fitTvViewport();
 assert.equal(tvHeight,"820px");
-console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport");
+// Compact landscape: even at the automatic camera zoom, the globe stays outside the left column.
+tvMode=true;
+for(const [w,h] of [[568,320],[640,360],[736,390],[844,390],[1000,700],[600,590]]){
+  width=w;height=h;
+  const b=viewBase(),r=b.radius*1.05;
+  assert.ok(b.x-r>=w*.31, "left column "+w+"x"+h);
+  assert.ok(b.x+r<=w, "right edge "+w+"x"+h);
+}
+width=390;height=736;
+assert.equal(viewBase().x,195,"portrait keeps a centered globe");
+width=1440;height=900;
+assert.equal(viewBase().x,720,"desktop keeps a centered globe");
+tvMode=false;
+console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport and landscape layout");
 `)
