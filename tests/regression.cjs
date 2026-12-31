@@ -1,6 +1,11 @@
 // Run from the repository root. DOM and network are simulated, time is deterministic.
 global.assert = require("node:assert/strict")
 const fs=require('fs'),vm=require('vm'),html=fs.readFileSync('index.html','utf8')
+// The scroll strips are siblings of the canvas (not canvas gesture targets).
+const showCss=fs.readFileSync("show.css","utf8");
+assert.match(html, /<\/canvas><div class="globe-scroll-edge globe-scroll-left" aria-hidden="true"><\/div><div class="globe-scroll-edge globe-scroll-right" aria-hidden="true"><\/div>/);
+assert.match(showCss, /body:not\(\.cinema\) \.globe-scroll-edge\{[^}]*touch-action:pan-y/);
+assert.match(fs.readFileSync("styles.css","utf8"), /#globe\{[^}]*touch-action:none/);
 let time=Date.parse('2026-12-31T09:59:59Z'),D=Date
 global.Date=class extends D{constructor(...a){super(...(a.length?a:[time]))}static now(){return time}}
 class E{
@@ -191,10 +196,8 @@ assert.equal(viewBase().x,195,"portrait keeps a centered globe");
 width=1440;height=900;
 assert.equal(viewBase().x,720,"desktop keeps a centered globe");
 tvMode=false;
-// Vertical swipes in the scrolling mobile view must not turn the globe.
-// Horizontal swipes and vertical gestures in TV mode still rotate it.
-const originalMatchMedia=global.matchMedia;
-global.matchMedia=()=>({matches:true});
+// Gestures starting on the canvas rotate in every direction; the separate edge
+// elements allow native scrolling without routing events through the canvas.
 canvas.setPointerCapture=()=>{};
 canvas.hasPointerCapture=()=>false;
 width=390;height=736;zoom=1;rotationLon=rotationLat=0;updateRadius();
@@ -205,7 +208,7 @@ function touchDrag(dx,dy){
   assert.equal(pointers.size,0);
 }
 touchDrag(2,-80);
-assert.deepEqual([rotationLon,rotationLat],[0,0],"vertical mobile swipe scrolls, does not rotate");
+assert.ok(Math.abs(rotationLat)>5,"vertical center gesture rotates");
 touchDrag(80,2);
 assert.ok(Math.abs(rotationLon)>5,"horizontal mobile swipe rotates");
 rotationLat=0;
@@ -213,6 +216,16 @@ tvMode=true;
 touchDrag(2,80);
 assert.ok(Math.abs(rotationLat)>5,"vertical TV gesture rotates");
 tvMode=false;
-global.matchMedia=originalMatchMedia;
-console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport, landscape layout and touch gestures");
+// Two touches starting in the globe's central area must retain pinch zoom.
+canvas.getBoundingClientRect=()=>({width:390,height:736,left:0,top:0});
+zoom=1;panX=panY=0;updateRadius();
+canvas.emit("pointerdown",{pointerType:"touch",pointerId:1,clientX:140,clientY:280});
+canvas.emit("pointerdown",{pointerType:"touch",pointerId:2,clientX:230,clientY:280});
+canvas.emit("pointermove",{pointerType:"touch",pointerId:1,clientX:90,clientY:280});
+canvas.emit("pointermove",{pointerType:"touch",pointerId:2,clientX:280,clientY:280});
+assert.ok(zoom>1.8,"center pinch zooms");
+canvas.emit("pointercancel",{pointerType:"touch",pointerId:1});
+canvas.emit("pointercancel",{pointerType:"touch",pointerId:2});
+assert.equal(pointers.size,0);
+console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport, landscape layout, drag and pinch");
 `)
