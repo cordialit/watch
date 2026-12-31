@@ -243,15 +243,48 @@ function initRotation() {
   });
   $("#resetView").addEventListener("click", syncRealtimeOffset);
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
-    lastFrame = performance.now();
-    if (!newYearMode && mode === "realtime" && !pointers.size) alignRealtime();
+  // Rebuild the canvas on the first *visible* animation frame after resume.
+  // Some mobile browsers keep the DOM but lose or corrupt canvas GPU tiles.
+  let restoreGlobe = false;
+  const invalidateGlobe = () => { restoreGlobe = true; };
+  document.addEventListener("visibilitychange", invalidateGlobe);
+  window.addEventListener?.("pageshow", event => {
+    if (event.persisted) invalidateGlobe();
   });
+  window.addEventListener?.("focus", invalidateGlobe);
+  for (const layer of [canvas, shade, tint]) {
+    layer.addEventListener("contextlost", invalidateGlobe);
+    layer.addEventListener("contextrestored", invalidateGlobe);
+  }
 
   animate = function (now) {
-    if(document.hidden||now-lastFrame<(simulation?.rate===0?90:30)){requestAnimationFrame(animate);return;}
-    const delta = Math.min(now - lastFrame, 80);
+    if (document.hidden) {
+      invalidateGlobe();
+      requestAnimationFrame(animate);
+      return;
+    }
+    // A long rendering gap is a fallback for browsers which miss lifecycle events.
+    const gap = now - lastFrame;
+    if (gap > 1500) invalidateGlobe();
+    if ([ctx, brush, goldBrush].some(context => context.isContextLost?.() === true)) {
+      invalidateGlobe();
+      requestAnimationFrame(animate);
+      return;
+    }
+    if (!restoreGlobe && gap < (simulation?.rate===0?90:30)) {
+      requestAnimationFrame(animate);
+      return;
+    }
+    const recovering = restoreGlobe;
+    if (recovering) {
+      restoreGlobe = false;
+      fitTvViewport();
+      resize(); // assigning canvas.width/height resets even an unchanged surface
+      resetGlobeLayers();
+      // Keep user settings, zoom, rotation and the show state; only refresh time.
+      updateClocks();
+    }
+    const delta = recovering ? 0 : Math.max(0, Math.min(gap, 80));
     lastFrame = now;
     const date = clockDate();
     if (moveCamera(now) || (newYearMode && (tvMode || lastStop || camera.value==="free"))) {
