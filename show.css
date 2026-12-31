@@ -6,16 +6,31 @@
   .globe-actions{width:100%;justify-content:flex-start}
   #newYearButton{flex:1 0 100%;min-height:44px;font-size:14px}
 }
-/* Mobile: accessible controls above the globe; vertical swipes scroll the page. */
-#mobileShowActions,.globe-hint-touch{display:none}
+/* Mobile: the gesture start determines whether the globe or the page is controlled. */
+#mobileShowActions,.globe-hint-touch,.globe-scroll-edge{display:none}
 @media (max-width:1000px), (max-height:760px){
   body:not(.cinema) #mobileShowActions:not([hidden]){display:flex;flex:1 0 100%;gap:8px}
   #mobileShowActions .showBtn{flex:1;min-height:44px;margin:0;font-size:13px;border-color:#a98c53;color:#ffe4a0}
   #mobileShowActions #mobileTv{background:#382d16}
   body:not(.cinema) #newYearCard #studio,body:not(.cinema) #newYearCard #tv{display:none}
-  body:not(.cinema) #globe{touch-action:pan-y}
 }
-@media (max-width:1000px) and (pointer:coarse), (max-height:760px) and (pointer:coarse){
+@media (max-width:1000px) and (any-pointer:coarse), (max-height:760px) and (any-pointer:coarse){
+  /* Separate elements make the browser choose native page scrolling at touch start;
+     the globe itself keeps touch-action:none and retains pointer capture. */
+  body:not(.cinema) .globe-scroll-edge{
+    display:block;position:absolute;top:0;bottom:0;
+    width:clamp(48px,15%,80px);touch-action:pan-y;
+    pointer-events:auto;background:transparent;
+  }
+  .globe-scroll-left{left:0}
+  .globe-scroll-right{right:0}
+  .globe-scroll-edge::after{
+    content:"";position:absolute;top:50%;width:3px;height:34px;
+    transform:translateY(-50%);border-radius:3px;background:#a6bbc84d;
+    pointer-events:none;
+  }
+  .globe-scroll-left::after{left:7px}
+  .globe-scroll-right::after{right:7px}
   body:not(.cinema) .globe-hint-desktop{display:none}
   body:not(.cinema) .globe-hint-touch{display:inline}
   body:not(.cinema) .globe-hint{pointer-events:none}
