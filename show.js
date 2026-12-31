@@ -171,22 +171,35 @@ async function awake(){
     if(!tvMode)lock.release();
   }catch{}
 }
+let tvReturnScroll=0;
+function fitTvViewport(){
+  if(!tvMode)return;
+  const height=window.visualViewport?.height||window.innerHeight;
+  if(Number.isFinite(height)&&height>0)document.body.style.setProperty("--watch-tv-height",Math.floor(height)+"px");
+}
+window.addEventListener?.("resize",fitTvViewport);
+window.visualViewport?.addEventListener("resize",fitTvViewport);
 async function screenMode(on){
+  if(on&&!tvMode)tvReturnScroll=window.scrollY||0;
   tvMode=on;
   updateRadius();
   document.body.classList.toggle("cinema",on);
   document.activeElement?.blur?.();
   $("#broadcast").hidden=$("#screenTools").hidden=!on;
   if(on){
+    fitTvViewport();
     lastStop="";lastTour=-18001;
     updateClocks();reveal();awake();
     try{await document.documentElement.requestFullscreen();}catch{}
+    fitTvViewport();
   }else{
     $("#moment").classList.remove("counting");
     clearTimeout(idleTimer);
     document.body.classList.remove("idle","dimmed");
     lock?.release();flight=null;
     if(document.fullscreenElement)await document.exitFullscreen();
+    document.body.style.removeProperty("--watch-tv-height");
+    requestAnimationFrame(()=>{if(!tvMode)window.scrollTo(0,tvReturnScroll);});
   }
 }
 $("#tv").addEventListener("click",()=>screenMode(true));
@@ -200,7 +213,7 @@ camera.addEventListener("change",()=>{
   if(newYearMode)updateNewYear();
 });
 $("#dim").addEventListener("click",()=>document.body.classList.toggle("dimmed"));
-document.addEventListener("fullscreenchange",()=>{if(tvMode&&!document.fullscreenElement)screenMode(false);});
+document.addEventListener("fullscreenchange",()=>{if(tvMode&&!document.fullscreenElement)screenMode(false);else fitTvViewport();});
 document.addEventListener("visibilitychange",awake);
 for(const event of ["pointermove","pointerdown","keydown"])document.addEventListener(event,reveal);
 document.addEventListener("keydown",e=>{
