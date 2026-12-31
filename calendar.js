@@ -50,6 +50,15 @@
       : {targetYear: year + 1, target: next};
   };
 
+  function timeUntil(milliseconds) {
+    // Aufrunden: Die letzte Sekunde bleibt sichtbar, bis die Zone tatsächlich Mitternacht erreicht.
+    const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    const days = Math.floor(seconds / 86400);
+    const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(value => String(value).padStart(2, "0")).join(":");
+    return (days ? days + " T " : "") + clock;
+  }
+
   // Nur die aktuelle UTC-Minute halten, auch bei Zeitsprüngen in der Probe.
   let offsetMinute = null;
   const minuteOffsets = new Map();
@@ -152,12 +161,12 @@
           : "Noch hat keine Zeitzone das neue Jahr erreicht.";
     $("#newYearProgress").style.width = `${count / allZones.length * 100}%`;
 
-    const nextText = nextZone ? `Nächste Zone: ${zoneName(nextZone)} · ${timeFor(new Date(next), "UTC")} UTC` : "";
+    const nextText = nextZone ? `Nächste Zone: ${zoneName(nextZone)} · in ${timeUntil(next - now.getTime())} (${timeFor(new Date(next), "UTC")} UTC)` : "";
     $("#newYearNext").textContent = count === allZones.length
       ? `Die Neujahrswelle ${targetYear} ist einmal um die Welt gelaufen.`
       : remaining > 0
-        ? `Countdown bis Mitternacht (UTC): ${days} T ${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}${nextText ? ` · ${nextText}` : ""}`
-        : `Die goldene Grenze wandert weiter westwärts.${nextText ? ` · ${nextText}` : ""}`;
+        ? `Countdown bis Mitternacht (UTC): ${days} T ${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}${nextText ? `\n${nextText}` : ""}`
+        : `Die goldene Grenze wandert weiter westwärts.${nextText ? `\n${nextText}` : ""}`;
 
     if (count !== previousCount) updateZoneListTimes();
   };
