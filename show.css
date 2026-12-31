@@ -106,12 +106,35 @@ body:not(.cinema) #globeWrap:has(#waveInfo:not([hidden])) .globe-hint{display:no
 .cinema.idle #transport:not(:has(:focus-visible)){background:transparent;pointer-events:none}
 .cinema.idle #transport:not(:has(:focus-visible)) button{position:absolute}
 .cinema #stamp{background:#071521ee;border-radius:6px}
-@media(max-aspect-ratio: 5/4), (max-width:780px){
+@media(orientation:portrait){
   .cinema #broadcast{left:50%;transform:translateX(-50%);text-align:center;bottom:max(8%,calc(env(safe-area-inset-bottom,0px) + 24px));width:96%}
   .cinema.testing #broadcast{bottom:max(20%,calc(env(safe-area-inset-bottom,0px) + 105px))}
   .cinema #waveInfo{top:4%;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:90%}
   .cinema:has(#moment:not([hidden])) #waveInfo{visibility:hidden}
   .cinema #moment:not(.counting){top:12%}
+}
+/* Compact landscape: the left 31% is reserved for the broadcast and zone information.
+   The globe's camera uses the same boundary (viewBase in app.js). */
+@media(orientation:landscape) and (max-width:1000px){
+  .cinema #broadcast{
+    left:max(12px,env(safe-area-inset-left,0px));
+    width:calc(31% - max(12px,env(safe-area-inset-left,0px)) - 8px);
+    bottom:max(7%,calc(env(safe-area-inset-bottom,0px) + 20px));
+    transform:none;padding:0;text-align:left;background:none;
+  }
+  .cinema.testing #broadcast{bottom:max(20%,calc(env(safe-area-inset-bottom,0px) + 92px))}
+  .cinema #station{display:block;font-size:clamp(12px,2.4vw,20px);overflow-wrap:anywhere}
+  .cinema #broadcastTime{font-size:clamp(25px,5.2vw,52px);white-space:nowrap}
+  .cinema #progressLabel{display:block;font-size:clamp(11px,1.9vw,15px);line-height:1.35}
+  .cinema #waveInfo{
+    top:max(12px,env(safe-area-inset-top,0px));bottom:auto;
+    left:max(12px,env(safe-area-inset-left,0px));right:auto;transform:none;
+    width:calc(31% - max(12px,env(safe-area-inset-left,0px)) - 8px);
+    max-width:none;padding:6px 8px;overflow-wrap:anywhere;
+  }
+  .cinema #waveOffset{font-size:clamp(10px,1.6vw,15px)}
+  .cinema #wavePlaces{font-size:clamp(11px,1.8vw,15px);line-height:1.3}
+  .cinema:has(#moment:not([hidden])) #waveInfo{visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){
   .cinema #screenTools,.cinema #transport button{transition:none}
