@@ -98,7 +98,7 @@ function resetShow(){
 const watchTestMode=new URLSearchParams(location.search).get("test")==="1";
 $("#instant").disabled=!watchTestMode;
 if(watchTestMode){
-  $("#studio").textContent=$("#deskTitle").textContent="Generalprobe";
+  $("#studio").textContent=$("#mobileStudio").textContent=$("#deskTitle").textContent="Generalprobe";
   document.querySelectorAll("[data-test-only]").forEach(el=>el.hidden=false);
 }
 function setTime(date,rate=1){
@@ -123,7 +123,7 @@ function openDesk(){
   $("#speed").value=String(simulation?.resume||1);
   $("#desk").showModal();
 }
-for(const id of ["studio","editShow","tvSettings"])$("#"+id).addEventListener("click",openDesk);
+for(const id of ["studio","mobileStudio","editShow","tvSettings"])$("#"+id).addEventListener("click",openDesk);
 $("#dismiss").addEventListener("click",()=>$("#desk").close());
 $("#settings").addEventListener("submit",e=>{
   e.preventDefault();
@@ -202,7 +202,7 @@ async function screenMode(on){
     requestAnimationFrame(()=>{if(!tvMode)window.scrollTo(0,tvReturnScroll);});
   }
 }
-$("#tv").addEventListener("click",()=>screenMode(true));
+for(const id of ["tv","mobileTv"])$("#"+id).addEventListener("click",()=>screenMode(true));
 $("#leave").addEventListener("click",()=>screenMode(false));
 camera.addEventListener("change",()=>{
   try{localStorage.setItem("watch.camera",camera.value);}catch{}
