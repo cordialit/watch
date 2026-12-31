@@ -53,6 +53,7 @@
 #desk button:hover,.showBtn:hover,#transport button:hover,#screenTools button:hover{border-color:var(--accent)}
 .showBtn,#preview{padding:9px 8px;font-size:12px;margin:4px 5px 4px 0}
 .new-year-card{max-height:calc(100% - 88px);overflow:auto}
+#newYearNext{white-space:pre-line}
 #transport,#screenTools{position:fixed;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;background:#091823f5;z-index:20;padding:6px}
 #transport{bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;color:var(--gold);font:12px var(--mono)}
 #screenTools{right:12px;top:12px;transition:opacity .4s}
