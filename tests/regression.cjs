@@ -42,6 +42,9 @@ $("#zoneSort").emit("change");
 assert.equal(list.children[0].dataset.zone,"Etc/GMT+12");
 assert.equal(list.children.at(-1).dataset.zone,"Pacific/Kiritimati");
 $("#newYearButton").emit("click");
+assert.equal($("#mobileShowActions").hidden,false);
+assert.ok($("#mobileStudio").events.click.length);
+assert.ok($("#mobileTv").events.click.length);
 assert.equal(newYearCache.count,0);
 $("#preview").emit("click");
 assert.equal(fireworks.length,5);
@@ -154,7 +157,7 @@ for(const [x,y,offset] of [[13.4,52.52,1],[-.13,51.51,0],[8.2,49.91,1],[151.2,-3
   assert.deepEqual(coverage(x,y),[Date.UTC(2027,0,1)-offset*3600000]);
 }
 // The TV shell is bounded by the visible viewport, including browsers without fullscreen.
-document.body=new E;
+document.body=document.createElement("body");
 let tvHeight;
 document.body.style.setProperty=(name,value)=>{
   assert.equal(name,"--watch-tv-height");
@@ -188,5 +191,28 @@ assert.equal(viewBase().x,195,"portrait keeps a centered globe");
 width=1440;height=900;
 assert.equal(viewBase().x,720,"desktop keeps a centered globe");
 tvMode=false;
-console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport and landscape layout");
+// Vertical swipes in the scrolling mobile view must not turn the globe.
+// Horizontal swipes and vertical gestures in TV mode still rotate it.
+const originalMatchMedia=global.matchMedia;
+global.matchMedia=()=>({matches:true});
+canvas.setPointerCapture=()=>{};
+canvas.hasPointerCapture=()=>false;
+width=390;height=736;zoom=1;rotationLon=rotationLat=0;updateRadius();
+function touchDrag(dx,dy){
+  canvas.emit("pointerdown",{pointerType:"touch",pointerId:1,clientX:120,clientY:120});
+  canvas.emit("pointermove",{pointerType:"touch",pointerId:1,clientX:120+dx,clientY:120+dy});
+  canvas.emit("pointercancel",{pointerType:"touch",pointerId:1});
+  assert.equal(pointers.size,0);
+}
+touchDrag(2,-80);
+assert.deepEqual([rotationLon,rotationLat],[0,0],"vertical mobile swipe scrolls, does not rotate");
+touchDrag(80,2);
+assert.ok(Math.abs(rotationLon)>5,"horizontal mobile swipe rotates");
+rotationLat=0;
+tvMode=true;
+touchDrag(2,80);
+assert.ok(Math.abs(rotationLat)>5,"vertical TV gesture rotates");
+tvMode=false;
+global.matchMedia=originalMatchMedia;
+console.log("OK",cities.length,"cities",allZones.length,"zones, mobile TV viewport, landscape layout and touch gestures");
 `)
